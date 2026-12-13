@@ -45,7 +45,7 @@ export const FeedNavbar: React.FC<FeedNavbarProps> = ({ onSelectPage }) => {
   return (
     <header
       ref={navRef}
-      className="sticky top-0 z-40 w-full border-b border-white/[0.08] bg-[#040B10]/85 backdrop-blur-md"
+      className="sticky top-0 z-40 w-full border-b border-[var(--ln-line)] bg-[var(--ln-bar)] backdrop-blur-md"
     >
       <div className="max-w-[1320px] mx-auto px-5 sm:px-8 h-[72px] flex items-center justify-between gap-4">
         {/* Left: Brand + Tagline */}
@@ -56,28 +56,28 @@ export const FeedNavbar: React.FC<FeedNavbarProps> = ({ onSelectPage }) => {
             className="flex items-center gap-2.5 cursor-pointer focus:outline-none"
           >
             <TruthLensEyeMark className="w-8 h-8 shrink-0" />
-            <span className="text-[19px] font-bold tracking-tight text-white">
-              Truth<span className="text-[#14E6B8]">Lens</span>
+            <span className="text-[19px] font-bold tracking-tight text-[var(--ln-heading)]">
+              Truth<span className="text-[var(--ln-accent)]">Lens</span>
             </span>
           </button>
-          <span className="hidden md:inline-block h-5 w-px bg-white/15 mx-4 shrink-0" />
-          <span className="hidden md:inline-block text-[13.5px] font-normal text-[#9DB3C2] truncate">
+          <span className="hidden md:inline-block h-5 w-px bg-[var(--ln-line)] mx-4 shrink-0" />
+          <span className="hidden md:inline-block text-[13.5px] font-normal text-[var(--ln-body)] truncate">
             {tr('Misinformation Intelligence Platform')}
           </span>
         </div>
 
         {/* Center Navigation */}
-        <nav className="hidden lg:flex items-center gap-8 text-[14px] font-medium text-[#D5E2EC]">
+        <nav className="hidden lg:flex items-center gap-8 text-[14px] font-medium text-[var(--ln-nav)]">
           <div className="relative">
             <button
               type="button"
               onClick={() => setOpenMenu((m) => (m === 'product' ? null : 'product'))}
-              className="inline-flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer py-2"
+              className="inline-flex items-center gap-1.5 hover:text-[var(--ln-heading)] transition-colors cursor-pointer py-2"
             >
               <span>{tr('Product')}</span>
               <ChevronDown
-                className={`w-3.5 h-3.5 text-[#9DB3C2] transition-transform ${
-                  openMenu === 'product' ? 'rotate-180 text-[#14E6B8]' : ''
+                className={`w-3.5 h-3.5 text-[var(--ln-body)] transition-transform ${
+                  openMenu === 'product' ? 'rotate-180 text-[var(--ln-accent)]' : ''
                 }`}
               />
             </button>
@@ -91,10 +91,10 @@ export const FeedNavbar: React.FC<FeedNavbarProps> = ({ onSelectPage }) => {
                       setOpenMenu(null);
                       onSelectPage(item.page);
                     }}
-                    className="w-full text-left px-3.5 py-2.5 rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer"
+                    className="w-full text-left px-3.5 py-2.5 rounded-lg hover:bg-[var(--ln-hover)] transition-colors cursor-pointer"
                   >
-                    <div className="text-[13px] font-semibold text-white">{tr(item.label)}</div>
-                    <div className="text-[11.5px] text-[#8EA6B7] mt-0.5">{tr(item.desc)}</div>
+                    <div className="text-[13px] font-semibold text-[var(--ln-heading)]">{tr(item.label)}</div>
+                    <div className="text-[11.5px] text-[var(--ln-muted)] mt-0.5">{tr(item.desc)}</div>
                   </button>
                 ))}
               </div>
@@ -105,12 +105,12 @@ export const FeedNavbar: React.FC<FeedNavbarProps> = ({ onSelectPage }) => {
             <button
               type="button"
               onClick={() => setOpenMenu((m) => (m === 'intelligence' ? null : 'intelligence'))}
-              className="inline-flex items-center gap-1.5 hover:text-white transition-colors cursor-pointer py-2"
+              className="inline-flex items-center gap-1.5 hover:text-[var(--ln-heading)] transition-colors cursor-pointer py-2"
             >
               <span>{tr('Intelligence')}</span>
               <ChevronDown
-                className={`w-3.5 h-3.5 text-[#9DB3C2] transition-transform ${
-                  openMenu === 'intelligence' ? 'rotate-180 text-[#14E6B8]' : ''
+                className={`w-3.5 h-3.5 text-[var(--ln-body)] transition-transform ${
+                  openMenu === 'intelligence' ? 'rotate-180 text-[var(--ln-accent)]' : ''
                 }`}
               />
             </button>
@@ -124,10 +124,10 @@ export const FeedNavbar: React.FC<FeedNavbarProps> = ({ onSelectPage }) => {
                       setOpenMenu(null);
                       onSelectPage(item.page);
                     }}
-                    className="w-full text-left px-3.5 py-2.5 rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer"
+                    className="w-full text-left px-3.5 py-2.5 rounded-lg hover:bg-[var(--ln-hover)] transition-colors cursor-pointer"
                   >
-                    <div className="text-[13px] font-semibold text-white">{tr(item.label)}</div>
-                    <div className="text-[11.5px] text-[#8EA6B7] mt-0.5">{tr(item.desc)}</div>
+                    <div className="text-[13px] font-semibold text-[var(--ln-heading)]">{tr(item.label)}</div>
+                    <div className="text-[11.5px] text-[var(--ln-muted)] mt-0.5">{tr(item.desc)}</div>
                   </button>
                 ))}
               </div>
@@ -137,7 +137,7 @@ export const FeedNavbar: React.FC<FeedNavbarProps> = ({ onSelectPage }) => {
           <button
             type="button"
             onClick={() => scrollToSection('methodology')}
-            className="hover:text-white transition-colors cursor-pointer py-2"
+            className="hover:text-[var(--ln-heading)] transition-colors cursor-pointer py-2"
           >
             {tr('Methodology')}
           </button>
@@ -145,7 +145,7 @@ export const FeedNavbar: React.FC<FeedNavbarProps> = ({ onSelectPage }) => {
           <button
             type="button"
             onClick={() => scrollToSection('about')}
-            className="hover:text-white transition-colors cursor-pointer py-2"
+            className="hover:text-[var(--ln-heading)] transition-colors cursor-pointer py-2"
           >
             {tr('About')}
           </button>
@@ -157,7 +157,7 @@ export const FeedNavbar: React.FC<FeedNavbarProps> = ({ onSelectPage }) => {
           <button
             type="button"
             onClick={() => onSelectPage('dashboard')}
-            className="hidden sm:inline-flex px-4 py-2 rounded-lg text-[13.5px] font-medium text-[#CBD9E2] hover:text-white border border-white/15 hover:border-white/30 bg-white/[0.02] transition-colors cursor-pointer"
+            className="hidden sm:inline-flex px-4 py-2 rounded-lg text-[13.5px] font-medium text-[var(--ln-strong)] hover:text-[var(--ln-heading)] border border-[var(--ln-line-strong)] hover:border-[var(--ln-line-strong)] bg-[var(--ln-hover)] transition-colors cursor-pointer"
           >
             {tr('Sign in')}
           </button>

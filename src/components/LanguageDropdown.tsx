@@ -12,7 +12,7 @@ export const LanguageDropdown: React.FC<LanguageDropdownProps> = ({ variant = 'w
 
   const wrapperCls =
     variant === 'hero'
-      ? 'bg-white/[0.05] border-white/15 text-white hover:border-[#14E6B8]/50'
+      ? 'bg-[var(--ln-hover)] border-[var(--ln-line-strong)] text-[var(--ln-heading)] hover:border-[#14E6B8]/50'
       : 'bg-[var(--bg-sunken)] border-[var(--border-subtle)] text-[var(--page-fg)] hover:border-[var(--border-strong)]';
 
   return (
@@ -45,7 +45,7 @@ export const LanguageDropdown: React.FC<LanguageDropdownProps> = ({ variant = 'w
 
       <ChevronDown
         className={`w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none ${
-          variant === 'hero' ? 'text-[#9DB3C2]' : 'text-[var(--text-muted)]'
+          variant === 'hero' ? 'text-[var(--ln-body)]' : 'text-[var(--text-muted)]'
         }`}
       />
     </div>

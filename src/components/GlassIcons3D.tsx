@@ -1,22 +1,14 @@
 import React from 'react';
 
+/** The TruthLens logo (public/logo.png): a globe seen through a magnifying lens. */
 export const TruthLensEyeMark: React.FC<{ className?: string }> = ({ className = 'w-7 h-7' }) => (
-  <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
-    <defs>
-      <linearGradient id="tlEyeGrad" x1="4" y1="6" x2="32" y2="30" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#14E6B8" />
-        <stop offset="100%" stopColor="#38BDF8" />
-      </linearGradient>
-    </defs>
-    <path
-      d="M3 18C6.6 10.6 12.1 7 18 7C23.9 7 29.4 10.6 33 18C29.4 25.4 23.9 29 18 29C12.1 29 6.6 25.4 3 18Z"
-      stroke="url(#tlEyeGrad)"
-      strokeWidth="2.4"
-      fill="rgba(20, 230, 184, 0.12)"
-    />
-    <circle cx="18" cy="18" r="6" stroke="url(#tlEyeGrad)" strokeWidth="2.2" fill="rgba(5, 13, 18, 0.85)" />
-    <circle cx="18" cy="18" r="2.6" fill="#14E6B8" />
-  </svg>
+  <img
+    src="/logo.png?v=2"
+    alt=""
+    aria-hidden="true"
+    draggable={false}
+    className={`${className} rounded-[22%] object-cover select-none`}
+  />
 );
 
 export const GlassLayers3D: React.FC<{ className?: string }> = ({ className = 'w-20 h-20' }) => (

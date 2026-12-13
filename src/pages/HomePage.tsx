@@ -48,25 +48,25 @@ export const HomePage: React.FC<HomePageProps> = ({
       id: 'live_claims',
       title: 'Claim detection',
       subtitle: 'Identify and assess potential misinformation',
-      icon: <Crosshair className="w-[18px] h-[18px] text-[#14E6B8]" />,
+      icon: <Crosshair className="w-[18px] h-[18px] text-[var(--ln-accent)]" />,
     },
     {
       id: 'investigation',
       title: 'Origin tracing',
       subtitle: 'Find where a claim first appeared',
-      icon: <Share2 className="w-[18px] h-[18px] text-[#14E6B8]" />,
+      icon: <Share2 className="w-[18px] h-[18px] text-[var(--ln-accent)]" />,
     },
     {
       id: 'spread_intelligence',
       title: 'Spread intelligence',
       subtitle: 'Estimate reach and propagation risk',
-      icon: <BarChart3 className="w-[18px] h-[18px] text-[#14E6B8]" />,
+      icon: <BarChart3 className="w-[18px] h-[18px] text-[var(--ln-accent)]" />,
     },
     {
       id: 'evidence_review',
       title: 'Evidence review',
       subtitle: 'Retrieve and verify supporting evidence',
-      icon: <Layers className="w-[18px] h-[18px] text-[#14E6B8]" />,
+      icon: <Layers className="w-[18px] h-[18px] text-[var(--ln-accent)]" />,
     },
   ];
 
@@ -140,18 +140,18 @@ export const HomePage: React.FC<HomePageProps> = ({
   ];
 
   return (
-    <div className="min-h-screen hero-atmosphere text-[#F0F6FA] relative overflow-x-hidden flex flex-col">
+    <div className="min-h-screen hero-atmosphere text-[var(--ln-heading)] relative overflow-x-hidden flex flex-col">
       {/* Dark sculpted horizon wave curves behind the hero and globe */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-[200px] h-[420px] overflow-hidden"
+        className="ln-wave pointer-events-none absolute inset-x-0 top-[200px] h-[420px] overflow-hidden"
         aria-hidden="true"
       >
         <svg viewBox="0 0 1440 420" preserveAspectRatio="none" className="w-full h-full">
           <defs>
             <linearGradient id="tlWaveDeep" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#05111A" stopOpacity="0.35" />
-              <stop offset="48%" stopColor="#0B2738" stopOpacity="0.88" />
-              <stop offset="100%" stopColor="#071C28" stopOpacity="0.65" />
+              <stop offset="0%" style={{ stopColor: 'var(--ln-wave-a)' }} stopOpacity="0.35" />
+              <stop offset="48%" style={{ stopColor: 'var(--ln-wave-b)' }} stopOpacity="0.88" />
+              <stop offset="100%" style={{ stopColor: 'var(--ln-wave-c)' }} stopOpacity="0.65" />
             </linearGradient>
             <linearGradient id="tlWaveCrest" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#14E6B8" stopOpacity="0" />
@@ -188,13 +188,13 @@ export const HomePage: React.FC<HomePageProps> = ({
           <section className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-4">
             {/* Left Typography + CTAs */}
             <div className="lg:col-span-6 space-y-5">
-              <h1 className="text-[42px] sm:text-[54px] xl:text-[62px] font-bold leading-[1.05] tracking-[-0.025em] text-white">
+              <h1 className="text-[42px] sm:text-[54px] xl:text-[62px] font-bold leading-[1.05] tracking-[-0.025em] text-[var(--ln-heading)]">
                 {tr('See the story behind')}
                 <br />
-                {tr('the')} <span className="text-[#14E6B8]">{tr('signal.')}</span>
+                {tr('the')} <span className="text-[var(--ln-accent)]">{tr('signal.')}</span>
               </h1>
 
-              <p className="text-[16px] sm:text-[17.5px] leading-[1.6] text-[#B8C9D5] max-w-[505px] font-normal">
+              <p className="text-[16px] sm:text-[17.5px] leading-[1.6] text-[var(--ln-body)] max-w-[505px] font-normal">
                 {tr('Trace online claims, evaluate evidence and understand how misinformation spreads — with a multi-agent AI system built for real-world impact.')}
               </p>
 
@@ -211,10 +211,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <button
                   type="button"
                   onClick={() => scrollTo('methodology')}
-                  className="px-5 py-3 rounded-lg border border-white/20 bg-[#091822]/80 hover:bg-[#112634] text-white font-medium text-[14.5px] inline-flex items-center gap-2.5 backdrop-blur-md transition-all cursor-pointer"
+                  className="px-5 py-3 rounded-lg border border-[var(--ln-line-strong)] bg-[var(--ln-chip)] hover:bg-[var(--ln-chip-hover)] text-[var(--ln-heading)] font-medium text-[14.5px] inline-flex items-center gap-2.5 backdrop-blur-md transition-all cursor-pointer"
                 >
-                  <span className="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center">
-                    <Play className="w-2.5 h-2.5 text-[#14E6B8] fill-[#14E6B8] ml-0.5" />
+                  <span className="w-5 h-5 rounded-full bg-[var(--ln-line)] flex items-center justify-center">
+                    <Play className="w-2.5 h-2.5 text-[var(--ln-accent)] fill-[var(--ln-accent)] ml-0.5" />
                   </span>
                   <span>{tr('View methodology')}</span>
                 </button>
@@ -234,23 +234,23 @@ export const HomePage: React.FC<HomePageProps> = ({
           {/* 4-Column Horizontal Feature Strip */}
           <section
             aria-label="Core Intelligence Modules"
-            className="mt-6 hero-glass-card rounded-xl px-3 sm:px-5 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-white/[0.10]"
+            className="mt-6 hero-glass-card rounded-xl px-3 sm:px-5 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[var(--ln-line)]"
           >
             {pipelineModules.map((mod) => (
               <button
                 key={mod.id}
                 type="button"
                 onClick={() => setPage(mod.id)}
-                className="group flex items-start gap-3.5 px-4 py-2 text-left rounded-lg lg:rounded-none hover:bg-white/[0.03] transition-colors cursor-pointer"
+                className="group flex items-start gap-3.5 px-4 py-2 text-left rounded-lg lg:rounded-none hover:bg-[var(--ln-hover)] transition-colors cursor-pointer"
               >
                 <div className="w-9 h-9 rounded-full bg-[#14E6B8]/10 border border-[#14E6B8]/30 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[#14E6B8]/20 transition-colors">
                   {mod.icon}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[14.5px] font-semibold text-white group-hover:text-[#14E6B8] transition-colors">
+                  <div className="text-[14.5px] font-semibold text-[var(--ln-heading)] group-hover:text-[var(--ln-accent)] transition-colors">
                     {tr(mod.title)}
                   </div>
-                  <div className="text-[12.5px] leading-snug text-[#8EA6B7] mt-0.5">
+                  <div className="text-[12.5px] leading-snug text-[var(--ln-muted)] mt-0.5">
                     {tr(mod.subtitle)}
                   </div>
                 </div>
@@ -269,10 +269,10 @@ export const HomePage: React.FC<HomePageProps> = ({
               >
                 {card.graphic}
                 <div className="min-w-0">
-                  <h2 className="text-[17px] font-semibold text-white group-hover:text-[#14E6B8] transition-colors">
+                  <h2 className="text-[17px] font-semibold text-[var(--ln-heading)] group-hover:text-[var(--ln-accent)] transition-colors">
                     {tr(card.title)}
                   </h2>
-                  <p className="text-[13px] leading-[1.5] text-[#98B0C0] mt-1.5">
+                  <p className="text-[13px] leading-[1.5] text-[var(--ln-body)] mt-1.5">
                     {tr(card.description)}
                   </p>
                 </div>
@@ -282,15 +282,15 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         {/* Detailed Methodology Section (#methodology) */}
-        <section id="methodology" className="pt-20 pb-16 border-t border-white/[0.08] space-y-10">
+        <section id="methodology" className="pt-20 pb-16 border-t border-[var(--ln-line)] space-y-10">
           <div className="max-w-3xl space-y-3">
-            <div className="text-[11px] font-mono-code uppercase tracking-[0.18em] text-[#14E6B8] font-semibold">
+            <div className="text-[11px] font-mono-code uppercase tracking-[0.18em] text-[var(--ln-accent)] font-semibold">
               {tr('Verification Methodology')}
             </div>
-            <h2 className="text-3xl sm:text-[34px] font-bold tracking-tight text-white">
+            <h2 className="text-3xl sm:text-[34px] font-bold tracking-tight text-[var(--ln-heading)]">
               {tr('Deterministic Provenance Meets Evidence-Grounded Synthesis')}
             </h2>
-            <p className="text-[15px] leading-relaxed text-[#9DB3C2]">
+            <p className="text-[15px] leading-relaxed text-[var(--ln-body)]">
               {tr('Conventional fact-checking classifiers issue opaque true/false labels without citing verifiable evidence or tracking how claims mutate across platforms. TruthLens executes a four-stage LangGraph pipeline where every assertion is clustered canonically, modeled over network topology, and verified against indexed fact-checks prior to human sign-off.')}
             </p>
           </div>
@@ -303,15 +303,15 @@ export const HomePage: React.FC<HomePageProps> = ({
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono-code font-semibold uppercase tracking-wider text-[#14E6B8]">
+                    <span className="text-[11px] font-mono-code font-semibold uppercase tracking-wider text-[var(--ln-accent)]">
                       {tr(item.stage)}
                     </span>
-                    <span className="text-[11px] font-mono-code text-[#8CA4B5]">
+                    <span className="text-[11px] font-mono-code text-[var(--ln-muted)]">
                       {tr(item.metric)}
                     </span>
                   </div>
-                  <h3 className="text-[17px] font-semibold text-white">{tr(item.title)}</h3>
-                  <p className="text-[13.5px] leading-relaxed text-[#9EB4C3]">{tr(item.summary)}</p>
+                  <h3 className="text-[17px] font-semibold text-[var(--ln-heading)]">{tr(item.title)}</h3>
+                  <p className="text-[13.5px] leading-relaxed text-[var(--ln-body)]">{tr(item.summary)}</p>
                 </div>
               </div>
             ))}
@@ -320,26 +320,26 @@ export const HomePage: React.FC<HomePageProps> = ({
           {/* Cryptographic Integrity & Governance Guarantee Strip */}
           <div className="hero-glass-card rounded-xl p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="flex items-start gap-3.5">
-              <Lock className="w-5 h-5 text-[#14E6B8] shrink-0 mt-0.5" />
+              <Lock className="w-5 h-5 text-[var(--ln-accent)] shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-sm font-semibold text-white">
+                <h4 className="text-sm font-semibold text-[var(--ln-heading)]">
                   SHA-256 Linked Audit Trail
                 </h4>
-                <p className="text-xs leading-relaxed text-[#8EA6B7] mt-1">
+                <p className="text-xs leading-relaxed text-[var(--ln-muted)] mt-1">
                   Each pipeline step writes a cryptographic event to Neo4j chaining its SHA-256
                   digest to the preceding event, letting analysts detect any retroactive tampering
-                  via <code className="font-mono-code text-[#CBD9E2]">verify-chain</code>.
+                  via <code className="font-mono-code text-[var(--ln-strong)]">verify-chain</code>.
                 </p>
               </div>
             </div>
 
             <div className="flex items-start gap-3.5">
-              <ShieldCheck className="w-5 h-5 text-[#14E6B8] shrink-0 mt-0.5" />
+              <ShieldCheck className="w-5 h-5 text-[var(--ln-accent)] shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-sm font-semibold text-white">
+                <h4 className="text-sm font-semibold text-[var(--ln-heading)]">
                   Zero-Fabrication Refusal Policy
                 </h4>
-                <p className="text-xs leading-relaxed text-[#8EA6B7] mt-1">
+                <p className="text-xs leading-relaxed text-[var(--ln-muted)] mt-1">
                   If semantic retrieval returns insufficient fact-checks, the drafter returns a
                   strict refusal notice rather than extrapolating or inventing citations.
                 </p>
@@ -347,12 +347,12 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
 
             <div className="flex items-start gap-3.5">
-              <GitBranch className="w-5 h-5 text-[#14E6B8] shrink-0 mt-0.5" />
+              <GitBranch className="w-5 h-5 text-[var(--ln-accent)] shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-sm font-semibold text-white">
+                <h4 className="text-sm font-semibold text-[var(--ln-heading)]">
                   Truth Sandwich Formatting
                 </h4>
-                <p className="text-xs leading-relaxed text-[#8EA6B7] mt-1">
+                <p className="text-xs leading-relaxed text-[var(--ln-muted)] mt-1">
                   Approved rebuttals structure verified context first, explain how the distortion
                   diverges, and close with a concise memorable factual takeaway.
                 </p>
@@ -362,18 +362,18 @@ export const HomePage: React.FC<HomePageProps> = ({
         </section>
 
         {/* Detailed About Section (#about) */}
-        <section id="about" className="pt-16 pb-20 border-t border-white/[0.08] space-y-10">
+        <section id="about" className="pt-16 pb-20 border-t border-[var(--ln-line)] space-y-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left: Platform Mission, Users & Safeguards */}
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-3">
-                <div className="text-[11px] font-mono-code uppercase tracking-[0.18em] text-[#14E6B8] font-semibold">
+                <div className="text-[11px] font-mono-code uppercase tracking-[0.18em] text-[var(--ln-accent)] font-semibold">
                   {tr('About TruthLens')}
                 </div>
-                <h2 className="text-3xl sm:text-[34px] font-bold tracking-tight text-white">
+                <h2 className="text-3xl sm:text-[34px] font-bold tracking-tight text-[var(--ln-heading)]">
                   {tr('Built for High-Stakes Verification & Response Teams')}
                 </h2>
-                <p className="text-[15px] leading-relaxed text-[#9DB3C2]">
+                <p className="text-[15px] leading-relaxed text-[var(--ln-body)]">
                   {tr('TruthLens is engineered for investigative journalists, civic election monitors, public-health advisories, and trust-and-safety operators who require inspectable evidence trails rather than black-box moderation scores.')}
                 </p>
               </div>
@@ -394,10 +394,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                   },
                 ].map((pt) => (
                   <div key={pt.title} className="flex items-start gap-3 hero-glass-card rounded-xl p-4">
-                    <CheckCircle2 className="w-4.5 h-4.5 text-[#14E6B8] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4.5 h-4.5 text-[var(--ln-accent)] shrink-0 mt-0.5" />
                     <div>
-                      <div className="text-sm font-semibold text-white">{tr(pt.title)}</div>
-                      <div className="text-xs leading-relaxed text-[#98B0C0] mt-1">{tr(pt.desc)}</div>
+                      <div className="text-sm font-semibold text-[var(--ln-heading)]">{tr(pt.title)}</div>
+                      <div className="text-xs leading-relaxed text-[var(--ln-body)] mt-1">{tr(pt.desc)}</div>
                     </div>
                   </div>
                 ))}
@@ -406,16 +406,16 @@ export const HomePage: React.FC<HomePageProps> = ({
 
             {/* Right: Technical Architecture Matrix + Live Engine Telemetry */}
             <div className="lg:col-span-5 hero-glass-card rounded-xl p-6 space-y-5">
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3.5">
+              <div className="flex items-center justify-between border-b border-[var(--ln-line)] pb-3.5">
                 <div className="flex items-center gap-2">
-                  <Database className="w-4 h-4 text-[#14E6B8]" />
-                  <span className="text-sm font-semibold text-white">
+                  <Database className="w-4 h-4 text-[var(--ln-accent)]" />
+                  <span className="text-sm font-semibold text-[var(--ln-heading)]">
                     Platform Specifications
                   </span>
                 </div>
                 <span
                   className={`inline-flex items-center gap-1.5 text-[11px] font-mono-code font-medium ${
-                    backendOnline ? 'text-[#14E6B8]' : 'text-amber-400'
+                    backendOnline ? 'text-[var(--ln-accent)]' : 'text-amber-400'
                   }`}
                 >
                   <span
@@ -427,25 +427,25 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </span>
               </div>
 
-              <div className="divide-y divide-white/[0.07] text-xs">
+              <div className="divide-y divide-[var(--ln-line)] text-xs">
                 {techSpecs.map((spec) => (
                   <div key={spec.label} className="py-2.5 flex items-center justify-between gap-4">
-                    <span className="text-[#8EA6B7]">{spec.label}</span>
-                    <span className="font-mono-code text-[#E2ECF2] text-right">{spec.value}</span>
+                    <span className="text-[var(--ln-muted)]">{spec.label}</span>
+                    <span className="font-mono-code text-[var(--ln-strong)] text-right">{spec.value}</span>
                   </div>
                 ))}
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="rounded-lg bg-[#040B10]/80 border border-white/[0.08] p-3">
-                  <div className="text-[11px] text-[#8EA6B7]">Active Claims</div>
-                  <div className="text-lg font-mono-code font-semibold text-white mt-0.5 tabular-nums">
+                <div className="rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line)] p-3">
+                  <div className="text-[11px] text-[var(--ln-muted)]">Active Claims</div>
+                  <div className="text-lg font-mono-code font-semibold text-[var(--ln-heading)] mt-0.5 tabular-nums">
                     {claimsCount}
                   </div>
                 </div>
-                <div className="rounded-lg bg-[#040B10]/80 border border-white/[0.08] p-3">
-                  <div className="text-[11px] text-[#8EA6B7]">Indexed Fact-Checks</div>
-                  <div className="text-lg font-mono-code font-semibold text-[#14E6B8] mt-0.5 tabular-nums">
+                <div className="rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line)] p-3">
+                  <div className="text-[11px] text-[var(--ln-muted)]">Indexed Fact-Checks</div>
+                  <div className="text-lg font-mono-code font-semibold text-[var(--ln-accent)] mt-0.5 tabular-nums">
                     {evidenceCount}
                   </div>
                 </div>
@@ -465,35 +465,35 @@ export const HomePage: React.FC<HomePageProps> = ({
       </main>
 
       {/* Clean Institutional Footer */}
-      <footer className="relative z-10 border-t border-white/[0.08] bg-[#040B10]/90">
-        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#8EA6B7]">
+      <footer className="relative z-10 border-t border-[var(--ln-line)] bg-[var(--ln-footer)]">
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--ln-muted)]">
           <span>TruthLens · Misinformation Intelligence Platform</span>
           <div className="flex items-center gap-6">
             <button
               type="button"
               onClick={() => scrollTo('methodology')}
-              className="hover:text-white cursor-pointer"
+              className="hover:text-[var(--ln-heading)] cursor-pointer"
             >
               Methodology
             </button>
             <button
               type="button"
               onClick={() => scrollTo('about')}
-              className="hover:text-white cursor-pointer"
+              className="hover:text-[var(--ln-heading)] cursor-pointer"
             >
               About
             </button>
             <button
               type="button"
               onClick={() => setPage('live_claims')}
-              className="hover:text-[#14E6B8] cursor-pointer"
+              className="hover:text-[var(--ln-accent)] cursor-pointer"
             >
               Live Claims
             </button>
             <button
               type="button"
               onClick={() => setPage('evidence_review')}
-              className="hover:text-[#14E6B8] cursor-pointer"
+              className="hover:text-[var(--ln-accent)] cursor-pointer"
             >
               Evidence Corpus
             </button>

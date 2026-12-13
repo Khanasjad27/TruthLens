@@ -32,7 +32,45 @@
   --accent-border: rgba(20, 230, 184, 0.38);
 }
 
+:root {
+  /* Landing page: dark by default, light under html.light (see below). */
+  --ln-heading: #FFFFFF;
+  --ln-strong: #E2ECF2;
+  --ln-nav: #D5E2EC;
+  --ln-body: #B8C9D5;
+  --ln-muted: #8EA6B7;
+  --ln-accent: #14E6B8;
+  --ln-line: rgba(255, 255, 255, 0.10);
+  --ln-line-strong: rgba(255, 255, 255, 0.20);
+  --ln-hover: rgba(255, 255, 255, 0.05);
+  --ln-chip: rgba(9, 24, 34, 0.80);
+  --ln-chip-hover: #112634;
+  --ln-panel: rgba(4, 11, 16, 0.80);
+  --ln-bar: rgba(4, 11, 16, 0.85);
+  --ln-footer: rgba(4, 11, 16, 0.90);
+  --ln-wave-a: #05111A;
+  --ln-wave-b: #0B2738;
+  --ln-wave-c: #071C28;
+}
+
 html.light {
+  --ln-heading: #0B1924;
+  --ln-strong: #1B3243;
+  --ln-nav: #2B4458;
+  --ln-body: #3F566A;
+  --ln-muted: #52697A;
+  --ln-accent: #059669;
+  --ln-line: rgba(11, 25, 36, 0.12);
+  --ln-line-strong: rgba(11, 25, 36, 0.24);
+  --ln-hover: rgba(11, 25, 36, 0.05);
+  --ln-chip: rgba(255, 255, 255, 0.85);
+  --ln-chip-hover: #FFFFFF;
+  --ln-panel: rgba(255, 255, 255, 0.90);
+  --ln-bar: rgba(243, 247, 250, 0.88);
+  --ln-footer: rgba(255, 255, 255, 0.92);
+  --ln-wave-a: #E3EEF5;
+  --ln-wave-b: #CFE4EE;
+  --ln-wave-c: #DCEDF3;
   --page-bg: #F3F7FA;
   --page-fg: #0B1924;
   --bg-surface: #FFFFFF;
@@ -91,7 +129,7 @@ body {
   font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Always-dark midnight teal atmosphere matching Reference Image 1 */
+/* Midnight teal atmosphere (dark theme); html.light below gives the light version */
 .hero-atmosphere {
   background-color: #040B10;
   background-image:
@@ -107,6 +145,27 @@ body {
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(125, 211, 252, 0.15);
   box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html.light .hero-atmosphere {
+  background-color: #F3F7FA;
+  background-image:
+    radial-gradient(52% 62% at 71% 42%, rgba(5, 150, 105, 0.10) 0%, rgba(56, 189, 248, 0.07) 44%, transparent 74%),
+    radial-gradient(45% 55% at 12% 18%, rgba(56, 189, 248, 0.08) 0%, transparent 64%),
+    linear-gradient(180deg, #F7FAFC 0%, #EAF2F7 55%, #F3F7FA 100%);
+  color: #0B1924;
+}
+
+/* The wave behind the globe fades out at the bottom in light mode instead of ending in a hard edge. */
+html.light .ln-wave {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+}
+
+html.light .hero-glass-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(240, 246, 250, 0.96) 100%);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 14px 32px -14px rgba(11, 25, 36, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .glass-panel {
