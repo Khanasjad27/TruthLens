@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, Globe, Share2 } from 'lucide-react';
+import { ChevronDown, Clock, MapPin, Share2 } from 'lucide-react';
 import { IncidentClaim, MainAppPage } from '../types';
 import { claimRelativeAge, formatReach, severityOf } from '../lib/ui';
 import { NetworkGraphVisualizer } from '../components/NetworkGraphVisualizer';
+import { SightingsTimeline } from '../components/SightingsTimeline';
+import { SightingsMap } from '../components/SightingsMap';
 import { useLanguage } from '../context/LanguageContext';
 
 interface SpreadIntelligencePageProps {
@@ -12,14 +14,6 @@ interface SpreadIntelligencePageProps {
   setPage?: (p: MainAppPage) => void;
 }
 
-const HUB_COORDS: Array<{ x: number; y: number; name: string }> = [
-  { x: 135, y: 85, name: 'North America' },
-  { x: 280, y: 78, name: 'Europe' },
-  { x: 380, y: 112, name: 'South Asia' },
-  { x: 170, y: 162, name: 'Latin America' },
-  { x: 435, y: 155, name: 'APAC' },
-];
-
 export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
   currentIncident,
   incidents = [],
@@ -27,7 +21,7 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
   setPage,
 }) => {
   const { tr } = useLanguage();
-  const [mapMode, setMapMode] = useState<'hotspot' | 'graph'>('hotspot');
+  const [mapMode, setMapMode] = useState<'sightings' | 'map' | 'graph'>('sightings');
   const [hoverStep, setHoverStep] = useState<number | null>(null);
 
   const spread = currentIncident?.spread;
@@ -71,28 +65,6 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
     }
     return out;
   }, [spread]);
-
-  // Dotted world map grid dots inside approximate continent silhouette boxes
-  const mapDots = useMemo(() => {
-    const dots: Array<{ x: number; y: number }> = [];
-    const regions = [
-      { x0: 65, x1: 165, y0: 45, y1: 115 }, // NA
-      { x0: 135, x1: 195, y0: 125, y1: 195 }, // SA
-      { x0: 245, x1: 325, y0: 45, y1: 95 }, // EU
-      { x0: 255, x1: 325, y0: 100, y1: 175 }, // AF
-      { x0: 330, x1: 465, y0: 48, y1: 130 }, // AS
-      { x0: 410, x1: 470, y0: 145, y1: 185 }, // AU
-    ];
-    for (let gx = 45; gx <= 485; gx += 12) {
-      for (let gy = 38; gy <= 198; gy += 12) {
-        const hit = regions.some(
-          (reg) => gx >= reg.x0 && gx <= reg.x1 && gy >= reg.y0 && gy <= reg.y1,
-        );
-        if (hit) dots.push({ x: gx, y: gy });
-      }
-    }
-    return dots;
-  }, []);
 
   if (!currentIncident) {
     return (
@@ -301,28 +273,40 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
           </div>
         </div>
 
-        {/* Top-Right: Dotted Global Hotspot Map / Network Cascade Toggle */}
+        {/* Top-Right: where the claim appeared (real sightings) / Network Cascade Toggle */}
         <div className="lg:col-span-8 premium-card p-4 relative overflow-hidden min-h-[300px] flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3 relative z-10">
             <div className="text-[12.5px] font-medium text-[var(--text-muted)]">
-              {mapMode === 'hotspot'
-                ? `Regional Propagation Vectors · Cluster: ${
-                    currentIncident.origin?.patientZero?.geographicCluster ?? 'Global Feed'
-                  }`
-                : 'SEIR Cascade Graph'}
+              {mapMode === 'sightings'
+                ? tr('Where this claim appeared')
+                : mapMode === 'map'
+                  ? tr('Where the outlets are based')
+                  : 'SEIR Cascade Graph'}
             </div>
             <div className="inline-flex rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] p-0.5">
               <button
                 type="button"
-                onClick={() => setMapMode('hotspot')}
+                onClick={() => setMapMode('sightings')}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer ${
-                  mapMode === 'hotspot'
+                  mapMode === 'sightings'
                     ? 'bg-[#14E6B8] text-[#04211A] font-semibold'
                     : 'text-[var(--text-muted)]'
                 }`}
               >
-                <Globe className="w-3 h-3" />
-                <span>Hotspot Map</span>
+                <Clock className="w-3 h-3" />
+                <span>{tr('Where it appeared')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapMode('map')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer ${
+                  mapMode === 'map'
+                    ? 'bg-[#14E6B8] text-[#04211A] font-semibold'
+                    : 'text-[var(--text-muted)]'
+                }`}
+              >
+                <MapPin className="w-3 h-3" />
+                <span>{tr('Map')}</span>
               </button>
               <button
                 type="button"
@@ -339,67 +323,10 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
             </div>
           </div>
 
-          {mapMode === 'hotspot' ? (
-            <div className="flex-1 flex items-center justify-center relative">
-              <svg viewBox="0 0 530 220" className="w-full h-[235px]">
-                {/* World dot matrix */}
-                {mapDots.map((d, idx) => (
-                  <circle
-                    key={idx}
-                    cx={d.x}
-                    cy={d.y}
-                    r="1.9"
-                    fill="#38BDF8"
-                    fillOpacity="0.22"
-                  />
-                ))}
-
-                {/* Propagation curves from primary epicenter */}
-                {HUB_COORDS.filter((h) => h.name !== 'Europe').map((hub, idx) => {
-                  const mx = (280 + hub.x) / 2;
-                  const my = Math.min(280, hub.y) * 0.25 + 15;
-                  const targetCommunities = spread?.vulnerableCommunities ?? [];
-                  const label = targetCommunities[idx]?.name ?? hub.name;
-                  return (
-                    <g key={hub.name}>
-                      <path
-                        d={`M 280 78 Q ${mx} ${my} ${hub.x} ${hub.y}`}
-                        fill="none"
-                        stroke="#EF4444"
-                        strokeOpacity="0.55"
-                        strokeWidth="1.4"
-                        strokeDasharray="3 3"
-                      />
-                      <circle cx={hub.x} cy={hub.y} r="4.5" fill="#14E6B8" />
-                      <circle
-                        cx={hub.x}
-                        cy={hub.y}
-                        r="9"
-                        fill="none"
-                        stroke="#14E6B8"
-                        strokeOpacity="0.35"
-                      />
-                      <text
-                        x={hub.x}
-                        y={hub.y + 18}
-                        textAnchor="middle"
-                        fill="#8CA4B5"
-                        fontSize="9.5"
-                      >
-                        {label.slice(0, 18)}
-                      </text>
-                    </g>
-                  );
-                })}
-
-                {/* Primary origin hotspot */}
-                <circle cx="280" cy="78" r="18" fill="#EF4444" fillOpacity="0.22" />
-                <circle cx="280" cy="78" r="7" fill="#EF4444" stroke="#FCA5A5" strokeWidth="1.5" />
-                <text x="280" y="62" textAnchor="middle" fill="#F0F6FA" fontSize="10" fontWeight="600">
-                  Origin ({currentIncident.origin?.patientZero?.platform ?? 'Seed'})
-                </text>
-              </svg>
-            </div>
+          {mapMode === 'sightings' ? (
+            <SightingsTimeline incident={currentIncident} />
+          ) : mapMode === 'map' ? (
+            <SightingsMap incident={currentIncident} />
           ) : (
             <div className="flex-1 flex flex-col justify-center">
               <NetworkGraphVisualizer incident={currentIncident} compact />
