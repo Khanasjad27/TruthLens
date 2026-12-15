@@ -1,4 +1,4 @@
-export type MainAppPage = 'home' | 'dashboard' | 'live_claims' | 'investigation' | 'spread_intelligence' | 'evidence_review' | 'counter_narrative';
+export type MainAppPage = 'home' | 'dashboard' | 'live_claims' | 'upload_verify' | 'investigation' | 'spread_intelligence' | 'evidence_review' | 'counter_narrative';
 
 export type FeatureSubTab =
   | 'pipeline'

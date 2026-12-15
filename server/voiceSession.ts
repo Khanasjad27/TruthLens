@@ -241,9 +241,33 @@ export const VOICE_TOOL_DECLARATIONS: FunctionDeclaration[] = [
       },
     },
   },
+  {
+    name: 'get_live_investigation_brief',
+    description:
+      'Retrieve preliminary real-time journalist investigation intelligence (official statements, corroborating news, contradicting reports, unverified social media, missing information gaps, and whether TruthLens formal verification has completed) for the currently selected breaking story.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        session_or_claim_id: {
+          type: Type.STRING,
+          description: 'Live investigation session ID (inv-...) or TruthLens claim ID (clm-...).',
+        },
+      },
+      required: ['session_or_claim_id'],
+    },
+  },
 ];
 
-export function buildVoiceSystemInstruction(preferredLanguage: string): string {
+export interface ActiveVoiceContext {
+  claimId?: string;
+  headline?: string;
+  liveSessionId?: string;
+}
+
+export function buildVoiceSystemInstruction(
+  preferredLanguage: string,
+  activeContext?: ActiveVoiceContext,
+): string {
   const isLocked = Boolean(preferredLanguage && preferredLanguage !== 'auto');
   const langLine = isLocked
     ? preferredLanguage === 'en'
@@ -276,7 +300,12 @@ export function buildVoiceSystemInstruction(preferredLanguage: string): string {
     '   - Preserve proper nouns, geographical names, institutions (RBI, SEBI, AIIMS, ISRO, WHO, CDC), and technical terms without awkward literal translation.',
     '   - For Indian languages and Hinglish, use clear, natural conversational phrasing rather than overly formal textbook prose.',
     '   - Maintain conversational context for follow-ups (e.g., "What about Maharashtra?", "Compare it with Karnataka", "Summarize in Marathi").',
-  ].join('\n');
+    '7. LIVE INVESTIGATION ENGINE (JOURNALIST MODE):',
+    '   - When the user asks about the selected breaking story, current live investigation, official confirmations, contradicting reports, or what is still unknown, call get_live_investigation_brief first, cite source URLs/publishers cleanly, clearly distinguish preliminary findings from completed TruthLens formal verification, and explain uncertainty honestly.',
+    activeContext?.claimId || activeContext?.liveSessionId || activeContext?.headline
+      ? `\nCURRENT SELECTED STORY CONTEXT: claim_id="${activeContext.claimId || ''}", live_session_id="${activeContext.liveSessionId || ''}", headline="${(activeContext.headline || '').slice(0, 180)}". When asked about "this news", "this story", or "what is happening currently", pass "${activeContext.liveSessionId || activeContext.claimId || ''}" to get_live_investigation_brief.`
+      : '',
+  ].filter(Boolean).join('\n');
 }
 
 export async function handleCreateVoiceToken(req: Request, res: Response): Promise<void> {
@@ -298,6 +327,15 @@ export async function handleCreateVoiceToken(req: Request, res: Response): Promi
   }
 
   const preferredLanguage = String(req.body?.language || 'en').slice(0, 32);
+  const rawCtx = req.body?.activeContext;
+  const activeContext: ActiveVoiceContext | undefined =
+    rawCtx && typeof rawCtx === 'object'
+      ? {
+          claimId: String(rawCtx.claimId || '').slice(0, 120),
+          liveSessionId: String(rawCtx.liveSessionId || '').slice(0, 120),
+          headline: String(rawCtx.headline || '').slice(0, 220),
+        }
+      : undefined;
   const key = (process.env.GEMINI_API_KEY || '').trim();
 
   try {
@@ -309,7 +347,7 @@ export async function handleCreateVoiceToken(req: Request, res: Response): Promi
     const now = Date.now();
     const expireTime = new Date(now + 30 * 60 * 1000).toISOString();
     const newSessionExpireTime = new Date(now + 5 * 60 * 1000).toISOString();
-    const systemInstruction = buildVoiceSystemInstruction(preferredLanguage);
+    const systemInstruction = buildVoiceSystemInstruction(preferredLanguage, activeContext);
     const thinkingConfig = { thinkingBudget: 0 };
     const realtimeInputConfig = {
       activityHandling: ActivityHandling.START_OF_ACTIVITY_INTERRUPTS,

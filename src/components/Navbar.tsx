@@ -8,6 +8,7 @@ import {
   Settings,
   RefreshCw,
   Plus,
+  UploadCloud,
   Bell,
   Moon,
   Sun,
@@ -496,6 +497,21 @@ export const TopSearchHeader: React.FC<TopSearchHeaderProps> = ({
         >
           <Plus className="w-3.5 h-3.5 shrink-0" />
           <span>{tr('Submit Claim')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenPage('upload_verify')}
+          className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            activePage === 'upload_verify'
+              ? 'bg-[#14E6B8]/15 border-[#14E6B8] text-[#14E6B8] shadow-sm'
+              : 'bg-[var(--bg-sunken)] border-[var(--border-muted)] hover:border-[#14E6B8]/60 hover:bg-[#14E6B8]/10 text-[var(--page-fg)]'
+          }`}
+          title={tr('Upload image, video, audio, PDF, doc or CSV for extraction and verification')}
+          aria-label="Upload Media or File"
+        >
+          <UploadCloud className="w-3.5 h-3.5 shrink-0 text-[#14E6B8]" />
+          <span className="hidden md:inline">{tr('Upload')}</span>
         </button>
 
         <button

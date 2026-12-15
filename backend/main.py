@@ -36,6 +36,11 @@ from storage.vector_store import (
 )
 from ingestion import evidence_fetcher
 from ingestion.link_probe import probe_link, to_iso
+from ingestion.media_extractor import (
+    MAX_UPLOAD_BYTES,
+    build_pipeline_input_text,
+    extract_submission,
+)
 from language import (
     CORE_LANGUAGES, LANGUAGE_NAMES as PULL_LANGUAGE_LABELS, PULL_ORDER, SUPPORTED, detect_language,
 )
@@ -43,6 +48,11 @@ from translate import translate_text, translate_fields, translate_batch, LANGUAG
 from graph.neo4j_client import claim_usage_by_evidence, upsert_claim
 from datetime import datetime, timezone
 from pull_job import PullJob, PullError
+import base64
+from voice.analytics_adapter import (
+    get_investigation_details,
+    invalidate_analytics_cache,
+)
 import llm as groq_llm
 import json
 import time
@@ -50,6 +60,7 @@ import os
 import threading
 from contextlib import asynccontextmanager
 from voice.routes import router as voice_router
+from live_investigation.routes import router as live_investigation_router
 
 # Below this many documents the RAG store counts as empty and is re-seeded.
 SEED_MIN_DOCS = 10
@@ -144,6 +155,7 @@ app.add_middleware(
 
 # ─── Health Check ────────────────────────────────────────────
 app.include_router(voice_router)
+app.include_router(live_investigation_router)
 
 
 @app.get("/health")
@@ -222,6 +234,127 @@ def ingest_single_post(text: str = "", source: str = "manual", url: str = "", au
         "post": post,
         "link": link.as_dict() if link else None,
         "pipeline_result": result
+    }
+
+
+@app.post("/api/ingest/media")
+def ingest_media_and_verify(payload: dict):
+    """
+    Extraction middleware layer between uploaded media/files (image, video, audio,
+    PDF, DOC/DOCX, CSV/TXT/JSON) or pasted links and TruthLens's 4 core LangGraph agents.
+    Runs extraction + AI-generation check first, then feeds extracted content through
+    the exact same `misinformation_graph.invoke(...)` workflow.
+    """
+    wait_for_seeding()
+    filename = str(payload.get("filename") or "").strip()[:240]
+    mime_type = str(payload.get("mimeType") or payload.get("mime_type") or "").strip()[:120]
+    data_b64 = str(payload.get("dataBase64") or payload.get("data_base64") or "").strip()
+    url = str(payload.get("url") or "").strip()
+    note = str(payload.get("note") or payload.get("text") or "").strip()
+    source = str(payload.get("source") or "upload").strip() or "upload"
+    author = str(payload.get("author") or "").strip()
+    published_at = str(payload.get("publishedAt") or payload.get("published_at") or "").strip()
+
+    raw_bytes = None
+    if data_b64:
+        if "," in data_b64[:80] and data_b64.startswith("data:"):
+            data_b64 = data_b64.split(",", 1)[1]
+        try:
+            raw_bytes = base64.b64decode(data_b64, validate=True)
+        except Exception:
+            raise HTTPException(status_code=422, detail="Uploaded file data was not valid base64.")
+        if len(raw_bytes) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"File exceeds {MAX_UPLOAD_BYTES // (1024 * 1024)} MB maximum upload limit.",
+            )
+
+    link = None
+    posted = ""
+    if published_at:
+        posted = to_iso(published_at)
+        if not posted:
+            raise HTTPException(status_code=422, detail="Could not parse the provided publish time.")
+
+    if url:
+        link = probe_link(url)
+        if not link.platform or "private or internal" in link.error:
+            raise HTTPException(status_code=422, detail=link.error or "That source URL cannot be inspected.")
+
+    extracted = extract_submission(
+        raw_bytes=raw_bytes,
+        filename=filename,
+        mime_type=mime_type,
+        note=note,
+        link_title=link.title if link else "",
+        link_text=link.text if link else "",
+        link_url=link.url if link else url,
+    )
+    if not extracted.ok:
+        raise HTTPException(status_code=422, detail=extracted.error or "Extraction failed for uploaded content.")
+
+    pipeline_text = build_pipeline_input_text(extracted, note)
+    if not pipeline_text.strip():
+        raise HTTPException(status_code=422, detail="No verifiable text, speech, or visual claims could be extracted.")
+
+    effective_source = (
+        (link.site_name or link.platform)
+        if link
+        else (f"{source}:{extracted.input_kind}" if source == "upload" else source)
+    )
+    post = fetch_single_post(
+        pipeline_text,
+        source=link.platform if link else effective_source,
+        url=link.url if link else url,
+        author=author or (link.author if link else ""),
+        published_at=posted or (link.published_at if link else ""),
+    )
+    post["source"] = link.site_name or link.platform if link else effective_source
+    if extracted.detected_language:
+        post["language"] = extracted.detected_language
+    post["find_sightings"] = True
+
+    result = misinformation_graph.invoke(_graph_input(post))
+    invalidate_analytics_cache()
+
+    is_dropped = result.get("detection_status") == "dropped"
+    canonical_claim = result.get("claim") or post["text"]
+    claim_id = None if is_dropped else _claim_id(canonical_claim)
+
+    if is_dropped:
+        verdict = "verified_factual_or_benign"
+        voice_evidence = {
+            "data_available": True,
+            "investigated": True,
+            "dropped": True,
+            "claim_tested": canonical_claim,
+            "original_text": pipeline_text,
+            "is_misinformation": bool(result.get("is_misinformation", False)),
+            "severity": result.get("severity", 1),
+            "confidence": result.get("detection_confidence", 0.0),
+            "suspicion_score": float(post.get("suspicion_score", 0.0)),
+            "language": post.get("language") or extracted.detected_language or "en",
+            "drop_code": result.get("detection_drop_code") or "not_misinformation",
+            "drop_reason": result.get("detection_drop_reason") or "Factual / ordinary content below misinformation threshold.",
+            "rationale": result.get("detection_rationale") or "",
+            "extraction": extracted.as_dict(),
+        }
+    else:
+        det_status = result.get("detection_status") or "tracked"
+        verdict = "review_required" if det_status == "review_required" else "misinformation_flagged"
+        voice_evidence = get_investigation_details(claim_id)
+        voice_evidence["extraction"] = extracted.as_dict()
+
+    return {
+        "success": True,
+        "claim_id": claim_id,
+        "dropped": is_dropped,
+        "verdict": verdict,
+        "extraction": extracted.as_dict(),
+        "post": post,
+        "link": link.as_dict() if link else None,
+        "pipeline_result": result,
+        "voice_evidence": voice_evidence,
     }
 
 

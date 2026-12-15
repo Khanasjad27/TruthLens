@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ArrowRight,
   Play,
+  UploadCloud,
   Crosshair,
   Share2,
   BarChart3,
@@ -206,6 +207,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                 >
                   <span>{tr('Explore the platform')}</span>
                   <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPage('upload_verify')}
+                  className="px-5 py-3 rounded-lg border border-[#14E6B8]/45 bg-[#14E6B8]/10 hover:bg-[#14E6B8]/20 text-[var(--ln-heading)] font-semibold text-[14.5px] inline-flex items-center gap-2 backdrop-blur-md transition-all cursor-pointer"
+                >
+                  <UploadCloud className="w-4 h-4 text-[#14E6B8]" />
+                  <span>{tr('Upload Media / File')}</span>
                 </button>
 
                 <button

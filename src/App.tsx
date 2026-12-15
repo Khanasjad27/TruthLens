@@ -23,6 +23,9 @@ const EvidenceReviewPage = lazy(() =>
 const CounterNarrativePage = lazy(() =>
   import('./pages/CounterNarrativePage').then((m) => ({ default: m.CounterNarrativePage })),
 );
+const UploadVerifyPage = lazy(() =>
+  import('./pages/UploadVerifyPage').then((m) => ({ default: m.UploadVerifyPage })),
+);
 const IngestModal = lazy(() =>
   import('./components/IngestModal').then((m) => ({ default: m.IngestModal })),
 );
@@ -754,6 +757,20 @@ function MisinformationContainmentApp() {
                     setCurrentIncidentId={setCurrentIncidentId}
                     handleReviewDecision={handleReviewDecision}
                     onRefreshClaimEvidence={handleRefreshClaimEvidence}
+                    setPage={setActivePage}
+                  />
+                )}
+                {activePage === 'upload_verify' && (
+                  <UploadVerifyPage
+                    onIncidentStored={(inc) => {
+                      if (inc) {
+                        setIncidents((prev) => [inc, ...prev.filter((i) => i.id !== inc.id)]);
+                        setCurrentIncidentId(inc.id);
+                      }
+                      void refreshClaims(true);
+                      void refreshEvidence();
+                    }}
+                    setCurrentIncidentId={setCurrentIncidentId}
                     setPage={setActivePage}
                   />
                 )}

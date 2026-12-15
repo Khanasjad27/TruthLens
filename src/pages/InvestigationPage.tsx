@@ -8,12 +8,14 @@ import {
   MessageSquare,
   Globe,
   ExternalLink,
+  PanelRightOpen,
 } from 'lucide-react';
 import { IncidentClaim, MainAppPage } from '../types';
 import { severityOf } from '../lib/ui';
 import { OriginalPost } from '../components/LanguageBadge';
 import { useLanguage } from '../context/LanguageContext';
 import { markLiveClaimsScrollRestore } from './LiveClaimsPage';
+import { LiveInvestigationPanel } from '../components/LiveInvestigationPanel';
 
 interface InvestigationPageProps {
   currentIncident?: IncidentClaim;
@@ -153,6 +155,8 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
 }) => {
   const { tr } = useLanguage();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [livePanelOpen, setLivePanelOpen] = useState<boolean>(true);
+  const [livePanelExpanded, setLivePanelExpanded] = useState<boolean>(false);
 
   const origin = currentIncident?.origin;
   const sev = severityOf(currentIncident);
@@ -252,29 +256,42 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
   }, [currentIncident, origin]);
 
   const pageHeader = (
-    <div className="flex items-start gap-3.5">
-      {setPage && (
+    <div className="flex flex-wrap items-start justify-between gap-3.5">
+      <div className="flex items-start gap-3.5">
+        {setPage && (
+          <button
+            type="button"
+            onClick={() => {
+              markLiveClaimsScrollRestore(currentIncident?.id);
+              setPage('live_claims');
+            }}
+            aria-label="Back to Live Claims"
+            title={tr('Back to Live Claims (resume scroll position)')}
+            className="mt-0.5 p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#14E6B8]/55 text-[var(--page-fg)] hover:text-[#14E6B8] cursor-pointer transition-colors shrink-0"
+          >
+            <ArrowLeft className="w-4.5 h-4.5" />
+          </button>
+        )}
+        <div>
+          <h1 className="text-[26px] font-bold tracking-tight text-[var(--page-fg)]">
+            {tr('Investigation')}
+          </h1>
+          <p className="text-[13.5px] text-[var(--text-muted)] mt-0.5">
+            {tr('Trace the origin and evolution of a claim across sources')}
+          </p>
+        </div>
+      </div>
+
+      {currentIncident && !livePanelOpen && (
         <button
           type="button"
-          onClick={() => {
-            markLiveClaimsScrollRestore(currentIncident?.id);
-            setPage('live_claims');
-          }}
-          aria-label="Back to Live Claims"
-          title={tr('Back to Live Claims (resume scroll position)')}
-          className="mt-0.5 p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#14E6B8]/55 text-[var(--page-fg)] hover:text-[#14E6B8] cursor-pointer transition-colors shrink-0"
+          onClick={() => setLivePanelOpen(true)}
+          className="px-3.5 py-2 rounded-lg border border-[#14E6B8]/45 bg-[#14E6B8]/12 hover:bg-[#14E6B8]/20 text-xs font-semibold text-[#14E6B8] inline-flex items-center gap-2 cursor-pointer transition-colors"
         >
-          <ArrowLeft className="w-4.5 h-4.5" />
+          <PanelRightOpen className="w-4 h-4" />
+          <span>{tr('Open Live Investigation Panel')}</span>
         </button>
       )}
-      <div>
-        <h1 className="text-[26px] font-bold tracking-tight text-[var(--page-fg)]">
-          {tr('Investigation')}
-        </h1>
-        <p className="text-[13.5px] text-[var(--text-muted)] mt-0.5">
-          {tr('Trace the origin and evolution of a claim across sources')}
-        </p>
-      </div>
     </div>
   );
 
@@ -334,10 +351,20 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
     <div className="space-y-5">
       {pageHeader}
 
-      {/* 3-Column Investigation Workspace matching Reference Image 2 */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        {/* Left: Claim Metadata Card */}
-        <div className="xl:col-span-3 premium-card p-5 flex flex-col justify-between space-y-5">
+      {/* Split Workspace: Preserved Existing Investigation View (Left) + Live Investigation Panel (Right) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div
+          className={`${
+            livePanelOpen
+              ? livePanelExpanded
+                ? 'xl:col-span-5'
+                : 'xl:col-span-7'
+              : 'xl:col-span-12'
+          } space-y-5`}
+        >
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+            {/* Left: Claim Metadata Card */}
+            <div className={`${livePanelOpen ? 'xl:col-span-5' : 'xl:col-span-3'} premium-card p-5 flex flex-col justify-between space-y-5`}>
           <div className="space-y-4">
             <div className="text-[12px] font-medium text-[var(--text-muted)]">{tr('Claim')}</div>
             <h2 className="text-[17px] font-semibold leading-snug text-[var(--page-fg)]">
@@ -409,7 +436,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
         </div>
 
         {/* Center: Radial Origin Propagation Node Graph matching Reference Image 2 */}
-        <div className="xl:col-span-6 premium-card p-4 relative overflow-hidden flex flex-col justify-center min-h-[380px]">
+        <div className={`${livePanelOpen ? 'xl:col-span-7' : 'xl:col-span-6'} premium-card p-4 relative overflow-hidden flex flex-col justify-center min-h-[380px]`}>
           <div
             className="pointer-events-none absolute inset-0"
             style={{
@@ -570,7 +597,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
         </div>
 
         {/* Right: Claim Timeline Card matching Reference Image 2 */}
-        <div className="xl:col-span-3 premium-card p-5 flex flex-col justify-between">
+        <div className={`${livePanelOpen ? 'xl:col-span-12' : 'xl:col-span-3'} premium-card p-5 flex flex-col justify-between`}>
           <div>
             <h2 className="text-[15.5px] font-semibold text-[var(--page-fg)] mb-5">
               {tr('Claim Timeline')}
@@ -631,5 +658,22 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
         </div>
       </div>
     </div>
+
+    {livePanelOpen && (
+      <div className={livePanelExpanded ? 'xl:col-span-7' : 'xl:col-span-5'}>
+        <LiveInvestigationPanel
+          incident={currentIncident}
+          expanded={livePanelExpanded}
+          onToggleExpand={() => setLivePanelExpanded((v) => !v)}
+          onClose={() => {
+            setLivePanelExpanded(false);
+            setLivePanelOpen(false);
+          }}
+          setPage={setPage}
+        />
+      </div>
+    )}
+  </div>
+</div>
   );
 };

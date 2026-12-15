@@ -15,6 +15,7 @@ from agents.claim_detector import DetectorUnavailable
 from ingestion.ingestion_manager import fetch_single_post
 from ingestion.link_probe import probe_link
 from voice import analytics_adapter as aa
+from live_investigation.service import live_investigation_service
 from workflow.graph import _claim_id, misinformation_graph
 
 
@@ -156,6 +157,9 @@ TOOL_HANDLERS: dict[str, Callable[..., dict[str, Any]]] = {
         claim_id_or_query=str(args.get("claim_id_or_query") or ""),
     ),
     "get_system_methodology_and_sources": lambda _args: aa.get_system_methodology_and_sources(),
+    "get_live_investigation_brief": lambda args: live_investigation_service.get_voice_brief(
+        str(args.get("session_or_claim_id") or "")
+    ),
     "investigate_claim_text": lambda args: _investigate_claim_text(
         claim_text=str(args.get("claim_text") or ""),
         source_url=str(args.get("source_url") or ""),

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import { ArrowLeft, ChevronDown, RefreshCw, UploadCloud, Wifi, WifiOff, X } from 'lucide-react';
 import { TruthLensEyeMark } from '../GlassIcons3D';
 import {
   VoiceSessionManager,
@@ -17,6 +17,7 @@ import { VoiceTranscript } from './VoiceTranscript';
 import { VoiceConclusionCard } from './VoiceConclusionCard';
 import { DetailedAnalyticsPanel } from './DetailedAnalyticsPanel';
 import { VoiceControls } from './VoiceControls';
+import { MediaUploadVerifier } from '../MediaUploadVerifier';
 
 interface VoiceAssistantPageProps {
   onExit: () => void;
@@ -31,6 +32,7 @@ export const VoiceAssistantPage: React.FC<VoiceAssistantPageProps> = ({ onExit }
   const [snap, setSnap] = useState<VoiceSessionSnapshot>(() => managerRef.current!.getSnapshot());
   const [selectedLang, setSelectedLang] = useState<string>(() => loadSavedVoiceLanguage());
   const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   useEffect(() => {
     const manager = managerRef.current!;
@@ -229,6 +231,36 @@ export const VoiceAssistantPage: React.FC<VoiceAssistantPageProps> = ({ onExit }
           )}
         </section>
 
+        {/* Optional Inline Multimodal Upload & Forensic Extraction Layer */}
+        {uploadOpen && (
+          <section className="max-w-3xl mx-auto w-full rounded-2xl border border-[#14E6B8]/35 bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3 shadow-lg">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <UploadCloud className="w-4 h-4 text-[#14E6B8]" />
+                <span className="text-xs sm:text-sm font-semibold text-[var(--page-fg)]">
+                  Upload Image, Video, Audio, PDF, Doc, CSV or Link for Voice Inspection
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUploadOpen(false)}
+                aria-label="Close upload drawer"
+                className="p-1.5 rounded-lg hover:bg-[var(--bg-hover)] text-[var(--text-muted)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <MediaUploadVerifier
+              compact
+              onResult={(res) => {
+                managerRef.current?.injectUploadedVerification(res);
+                setDetailsExpanded(true);
+                setUploadOpen(false);
+              }}
+            />
+          </section>
+        )}
+
         {/* Bottom Controls */}
         <footer className="pt-2 pb-4">
           <VoiceControls
@@ -241,6 +273,8 @@ export const VoiceAssistantPage: React.FC<VoiceAssistantPageProps> = ({ onExit }
             onInterrupt={() => managerRef.current?.interruptPlayback()}
             onEnd={handleExit}
             onSendText={(txt) => managerRef.current?.sendTextMessage(txt)}
+            uploadOpen={uploadOpen}
+            onToggleUpload={() => setUploadOpen((v) => !v)}
           />
         </footer>
       </main>

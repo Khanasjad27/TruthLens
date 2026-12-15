@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mic, MicOff, Pause, Play, PhoneOff, Send, VolumeX } from 'lucide-react';
+import { Mic, MicOff, Pause, Play, PhoneOff, Send, VolumeX, UploadCloud } from 'lucide-react';
 import type { VoiceAssistantState } from '../../services/voice/VoiceSessionManager';
 
 interface VoiceControlsProps {
@@ -12,6 +12,8 @@ interface VoiceControlsProps {
   onInterrupt: () => void;
   onEnd: () => void;
   onSendText: (text: string) => void;
+  onToggleUpload?: () => void;
+  uploadOpen?: boolean;
 }
 
 export const VoiceControls: React.FC<VoiceControlsProps> = ({
@@ -24,6 +26,8 @@ export const VoiceControls: React.FC<VoiceControlsProps> = ({
   onInterrupt,
   onEnd,
   onSendText,
+  onToggleUpload,
+  uploadOpen = false,
 }) => {
   const [textInput, setTextInput] = useState('');
 
@@ -39,6 +43,23 @@ export const VoiceControls: React.FC<VoiceControlsProps> = ({
     <div className="w-full max-w-3xl mx-auto space-y-3">
       {/* Text input fallback */}
       <form onSubmit={submit} className="flex items-center gap-2">
+        {onToggleUpload && (
+          <button
+            type="button"
+            onClick={onToggleUpload}
+            aria-pressed={uploadOpen}
+            aria-label="Upload image, video, audio, PDF, doc or link"
+            title="Upload image, video, audio, PDF, doc, CSV or link to inspect with 4 AI models"
+            className={`px-3 py-2.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 ${
+              uploadOpen
+                ? 'bg-[#14E6B8]/15 border-[#14E6B8] text-[#14E6B8]'
+                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--page-fg)] hover:border-[#14E6B8]/60'
+            }`}
+          >
+            <UploadCloud className="w-4 h-4 text-[#14E6B8]" />
+            <span className="hidden sm:inline">Upload File / Media</span>
+          </button>
+        )}
         <input
           type="text"
           value={textInput}

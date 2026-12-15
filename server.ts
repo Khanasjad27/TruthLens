@@ -3,6 +3,7 @@ import express, { type Request, type Response } from 'express';
 import path from 'path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
+import { Readable } from 'node:stream';
 import { createServer as createViteServer } from 'vite';
 import {
   handleCloseVoiceSession,
@@ -447,7 +448,12 @@ async function startServer() {
 
   app.disable('x-powered-by');
   app.set('etag', 'strong');
-  app.use(express.json({ limit: '1mb' }));
+  const standardJson = express.json({ limit: '1mb' });
+  const uploadJson = express.json({ limit: '50mb' });
+  app.use((req, res, next) => {
+    if (req.path === '/api/ingest/media') return uploadJson(req, res, next);
+    return standardJson(req, res, next);
+  });
 
   // Lightweight readiness probe for load balancers / autoscalers
   app.get('/api/health', (_req, res) => {
@@ -529,6 +535,169 @@ async function startServer() {
   app.post('/api/voice/token', handleCreateVoiceToken);
   app.post('/api/voice/tool', (req, res) => handleVoiceToolExecute(req, res, BACKEND_URL));
   app.post('/api/voice/session/close', handleCloseVoiceSession);
+
+  // ── Live Investigation Intelligence Engine routes (Journalist mode) ──
+  const liveInvRateBuckets = new Map<string, number[]>();
+  const allowLiveInvWrite = (req: Request): boolean => {
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || req.socket.remoteAddress || 'local');
+    const now = Date.now();
+    const hits = (liveInvRateBuckets.get(ip) || []).filter((t) => now - t < 60_000);
+    if (hits.length >= 60) {
+      liveInvRateBuckets.set(ip, hits);
+      return false;
+    }
+    hits.push(now);
+    liveInvRateBuckets.set(ip, hits);
+    return true;
+  };
+
+  app.post('/api/live-investigation/start', async (req, res) => {
+    if (!allowLiveInvWrite(req)) {
+      res.status(429).json({ error: 'Too many live investigation requests; please retry shortly.' });
+      return;
+    }
+    try {
+      const r = await fetch(`${BACKEND_URL}/api/live-investigation/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(req.body || {}),
+      });
+      const body = await r.json().catch(() => ({}));
+      res.status(r.status).json(body);
+    } catch (err) {
+      console.error('POST /api/live-investigation/start →', err);
+      res.status(502).json({ error: 'Backend unavailable', detail: String(err) });
+    }
+  });
+
+  app.get('/api/live-investigation/by-claim/:claimId', async (req, res) => {
+    try {
+      const data = await backendJson(
+        `${BACKEND_URL}/api/live-investigation/by-claim/${encodeURIComponent(req.params.claimId)}`,
+      );
+      res.json(data);
+    } catch (err) {
+      console.error('GET /api/live-investigation/by-claim →', err);
+      res.status(502).json({ error: 'Backend unavailable', detail: String(err) });
+    }
+  });
+
+  app.get('/api/live-investigation/sessions/:id', async (req, res) => {
+    try {
+      const data = await backendJson(
+        `${BACKEND_URL}/api/live-investigation/sessions/${encodeURIComponent(req.params.id)}`,
+      );
+      res.json(data);
+    } catch (err) {
+      console.error('GET /api/live-investigation/sessions/:id →', err);
+      res.status(502).json({ error: 'Backend unavailable', detail: String(err) });
+    }
+  });
+
+  app.post('/api/live-investigation/sessions/:id/refresh', async (req, res) => {
+    if (!allowLiveInvWrite(req)) {
+      res.status(429).json({ error: 'Rate limit reached for refresh.' });
+      return;
+    }
+    try {
+      const r = await fetch(
+        `${BACKEND_URL}/api/live-investigation/sessions/${encodeURIComponent(req.params.id)}/refresh`,
+        { method: 'POST' },
+      );
+      const body = await r.json().catch(() => ({}));
+      res.status(r.status).json(body);
+    } catch (err) {
+      res.status(502).json({ error: 'Backend unavailable', detail: String(err) });
+    }
+  });
+
+  app.post('/api/live-investigation/sessions/:id/monitoring', async (req, res) => {
+    if (!allowLiveInvWrite(req)) {
+      res.status(429).json({ error: 'Rate limit reached.' });
+      return;
+    }
+    try {
+      const r = await fetch(
+        `${BACKEND_URL}/api/live-investigation/sessions/${encodeURIComponent(req.params.id)}/monitoring`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(req.body || {}),
+        },
+      );
+      const body = await r.json().catch(() => ({}));
+      res.status(r.status).json(body);
+    } catch (err) {
+      res.status(502).json({ error: 'Backend unavailable', detail: String(err) });
+    }
+  });
+
+  app.post('/api/live-investigation/sessions/:id/chat', async (req, res) => {
+    if (!allowLiveInvWrite(req)) {
+      res.status(429).json({ error: 'Rate limit reached for investigation chat.' });
+      return;
+    }
+    try {
+      const r = await fetch(
+        `${BACKEND_URL}/api/live-investigation/sessions/${encodeURIComponent(req.params.id)}/chat`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(req.body || {}),
+        },
+      );
+      const body = await r.json().catch(() => ({}));
+      res.status(r.status).json(body);
+    } catch (err) {
+      res.status(502).json({ error: 'Backend unavailable', detail: String(err) });
+    }
+  });
+
+  app.get('/api/live-investigation/sessions/:id/brief', async (req, res) => {
+    try {
+      const data = await backendJson(
+        `${BACKEND_URL}/api/live-investigation/sessions/${encodeURIComponent(req.params.id)}/brief`,
+      );
+      res.json(data);
+    } catch (err) {
+      res.status(502).json({ error: 'Backend unavailable', detail: String(err) });
+    }
+  });
+
+  app.get('/api/live-investigation/sessions/:id/stream', async (req, res) => {
+    const ac = new AbortController();
+    req.on('close', () => ac.abort());
+    try {
+      const afterSeq = req.query.after_seq ? `?after_seq=${encodeURIComponent(String(req.query.after_seq))}` : '';
+      const headers: Record<string, string> = {};
+      if (typeof req.headers['last-event-id'] === 'string') {
+        headers['Last-Event-ID'] = req.headers['last-event-id'];
+      }
+      const upstream = await fetch(
+        `${BACKEND_URL}/api/live-investigation/sessions/${encodeURIComponent(req.params.id)}/stream${afterSeq}`,
+        { headers, signal: ac.signal },
+      );
+      if (!upstream.ok || !upstream.body) {
+        res.status(upstream.status || 502).end();
+        return;
+      }
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders();
+
+      const nodeStream = Readable.fromWeb(upstream.body as any);
+      nodeStream.on('error', () => {
+        if (!res.writableEnded) res.end();
+      });
+      nodeStream.pipe(res);
+    } catch (err) {
+      if (!ac.signal.aborted && !res.headersSent) {
+        res.status(502).json({ error: 'Stream unavailable', detail: String(err) });
+      }
+    }
+  });
 
   // ── Live ingestion-source status (proxied from FastAPI) ────
   app.get('/api/sources', async (req, res) => {
@@ -721,6 +890,75 @@ async function startServer() {
         return;
       }
       res.status(502).json({ error: 'Backend pipeline unavailable', detail: String(err) });
+    }
+  });
+
+  // ── Media / File / Link extraction + verification pipeline ──
+  app.post('/api/ingest/media', async (req, res) => {
+    try {
+      const data = await backendJson(`${BACKEND_URL}/api/ingest/media`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(req.body || {}),
+      });
+      invalidateApiReadCache();
+
+      let incident: IncidentClaim | null = null;
+      if (data.claim_id && !data.dropped) {
+        try {
+          const stored = await backendJson(`${BACKEND_URL}/api/claims?limit=300`);
+          const hit = (stored.claims || []).find((c: any) => c.id === data.claim_id);
+          if (hit) incident = toIncident(hit);
+        } catch {
+          // fallback below
+        }
+        if (!incident && data.pipeline_result) {
+          const pr = data.pipeline_result;
+          incident = toIncident({
+            id: data.claim_id,
+            claim: pr.claim,
+            original_text: data.extraction?.claim_to_verify || pr.claim,
+            detection_confidence: pr.detection_confidence,
+            severity: pr.severity,
+            is_misinformation: pr.is_misinformation,
+            detection_status: pr.detection_status,
+            source: pr.source,
+            origin_confidence: pr.origin_confidence,
+            origin_status: pr.origin_status,
+            risk_score: pr.risk_score,
+            predicted_reach: pr.predicted_reach,
+            spread_status: pr.spread_status,
+            narrative: pr.narrative,
+            narrative_confidence: pr.narrative_confidence,
+            narrative_status: pr.narrative_status,
+            platform: data.link?.platform || 'manual',
+            category: pr.category || 'other',
+          });
+        }
+      }
+
+      res.json({
+        success: true,
+        claim_id: data.claim_id ?? null,
+        dropped: Boolean(data.dropped),
+        verdict: data.verdict,
+        extraction: data.extraction,
+        link: data.link ?? null,
+        pipeline_result: data.pipeline_result,
+        voice_evidence: data.voice_evidence,
+        incident,
+      });
+    } catch (err: any) {
+      console.error('POST /api/ingest/media →', err);
+      const status = typeof err?.status === 'number' ? err.status : 502;
+      let message = 'Media extraction or pipeline analysis failed.';
+      try {
+        const parsed = JSON.parse(String(err?.body || '{}'));
+        if (typeof parsed.detail === 'string') message = parsed.detail;
+      } catch {
+        if (err?.message) message = String(err.message);
+      }
+      res.status(status).json({ error: message });
     }
   });
 

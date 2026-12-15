@@ -1,6 +1,8 @@
 import { GoogleGenAI, Modality, type LiveServerMessage, type Session } from '@google/genai';
 import { VoiceAudioEngine } from './audioEngine';
 import { detectLanguageFromText } from './languages';
+import type { MediaVerificationResponse } from '../uploadVerifier';
+import { getActiveVoiceInvestigationContext } from '../liveInvestigation';
 
 export type VoiceAssistantState =
   | 'IDLE'
@@ -161,10 +163,11 @@ export class VoiceSessionManager {
     });
 
     try {
+      const activeContext = getActiveVoiceInvestigationContext();
       const resp = await fetch('/api/voice/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ language }),
+        body: JSON.stringify({ language, activeContext }),
       });
       const body = await resp.json().catch(() => ({}));
       if (!resp.ok || !body?.token) {
@@ -519,6 +522,77 @@ export class VoiceSessionManager {
   public requestDetailedAnalytics(): void {
     this.emit({ detailedModeRequested: true });
     this.sendTextMessage('Yes, please explain the detailed analytics and the methodology behind this conclusion.');
+  }
+
+  public injectUploadedVerification(res: MediaVerificationResponse): void {
+    const ext = res.extraction;
+    const label = ext?.filename || ext?.input_kind || 'uploaded content';
+    const verdictLabel =
+      res.verdict === 'verified_factual_or_benign'
+        ? 'Verified Factual / Non-Misinformation'
+        : res.verdict === 'review_required'
+          ? 'Review Required (Flagged Misinformation)'
+          : 'Misinformation Flagged';
+
+    const evidence: VoiceAnalyticsEvidence = {
+      id: `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      toolName: 'investigate_claim_text',
+      arguments: {
+        source: label,
+        input_kind: ext?.input_kind || 'file',
+        authenticity_status: ext?.authenticity_status || 'uncertain',
+      },
+      result: res.voice_evidence || {
+        verdict: verdictLabel,
+        dropped: res.dropped,
+        pipeline_result: res.pipeline_result,
+      },
+      receivedAt: new Date().toISOString(),
+    };
+
+    const nextHistory = [evidence, ...this.snapshot.evidenceHistory].slice(0, 8);
+    const aiNote =
+      ext?.authenticity_status === 'ai_generated_or_manipulated'
+        ? ` · Authenticity: AI-generated/manipulated (${(ext.ai_indicators || []).slice(0, 2).join(', ') || 'synthetic indicators'})`
+        : ext?.authenticity_status === 'authentic'
+          ? ' · Authenticity: Authentic cues'
+          : '';
+
+    this.appendOrUpdateTranscript(
+      'system',
+      `Analyzed ${label} (${ext?.input_kind || 'media'}) -> ${verdictLabel}${aiNote}.`,
+      true,
+    );
+
+    this.emit({
+      latestEvidence: evidence,
+      evidenceHistory: nextHistory,
+      detailedModeRequested: true,
+      activeToolName: null,
+      state: this.snapshot.connected ? 'GENERATING_CONCLUSION' : this.snapshot.state,
+    });
+
+    if (this.session && this.snapshot.connected) {
+      this.audio.stopPlayback();
+      const det = ext?.detected_language ? detectLanguageFromText(ext.claim_to_verify || '') : null;
+      if (this.snapshot.language === 'auto' && det) {
+        this.emit({ detectedLanguage: det });
+      }
+      const prompt = [
+        `The user uploaded "${label}" (${ext?.input_kind || 'media'}) into TruthLens.`,
+        `Backend extraction method: ${ext?.extraction_method || 'multimodal_extractor'}.`,
+        `Authenticity assessment: ${ext?.authenticity_status || 'uncertain'}${(ext?.ai_indicators || []).length ? ` (${ext.ai_indicators.slice(0, 3).join('; ')})` : ''}.`,
+        `Extracted claim/content verified by the 4-agent TruthLens pipeline: "${(ext?.claim_to_verify || ext?.extracted_text || '').slice(0, 500)}".`,
+        `Authoritative backend verdict: ${verdictLabel} (dropped_as_benign=${Boolean(res.dropped)}, claim_id=${res.claim_id || 'none'}).`,
+        `Grounded backend summary: ${JSON.stringify(res.voice_evidence?.summary || res.pipeline_result || {}).slice(0, 1400)}`,
+        'Speak a concise 2-3 sentence conclusion strictly grounded in these backend results (explicitly stating if it is factual/verified or misinformation, plus any AI-generation findings), and offer to explain the detailed analytics and methodology.',
+      ].join('\n');
+
+      this.session.sendClientContent({
+        turns: [{ role: 'user', parts: [{ text: prompt }] }],
+        turnComplete: true,
+      });
+    }
   }
 
   public setLanguage(code: string): void {
