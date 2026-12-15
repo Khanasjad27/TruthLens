@@ -920,6 +920,32 @@ async function startServer() {
     }
   });
 
+  // ── TruthLens Telegram Bot status & webhook proxy ─────────
+  app.get('/api/telegram/status', async (_req, res) => {
+    try {
+      res.json(await backendJson(`${BACKEND_URL}/api/telegram/status`));
+    } catch (err) {
+      res.status(502).json({ error: 'Backend unavailable', detail: String(err) });
+    }
+  });
+
+  app.post('/api/telegram/webhook', async (req, res) => {
+    try {
+      const secret = req.header('x-telegram-bot-api-secret-token') || '';
+      const r = await fetch(`${BACKEND_URL}/api/telegram/webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(secret ? { 'x-telegram-bot-api-secret-token': secret } : {}),
+        },
+        body: JSON.stringify(req.body || {}),
+      });
+      res.status(r.status).json(await r.json());
+    } catch (err) {
+      res.status(502).json({ error: 'Backend unavailable', detail: String(err) });
+    }
+  });
+
   // Vite middleware in dev, immutable cached static assets in production
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

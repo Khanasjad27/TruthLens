@@ -50,6 +50,11 @@ import os
 import threading
 from contextlib import asynccontextmanager
 from voice.routes import router as voice_router
+from telegram_bot import (
+    maybe_start_telegram_bot,
+    stop_telegram_bot,
+    telegram_router,
+)
 
 # Below this many documents the RAG store counts as empty and is re-seeded.
 SEED_MIN_DOCS = 10
@@ -116,10 +121,48 @@ def maybe_start_seeding() -> bool:
     return True
 
 
+def _start_pull_for_bot(spec: str = "core") -> dict:
+    sources = dict(
+        include_news=True,
+        include_youtube=True,
+        include_rss=True,
+        include_twitter=False,
+        include_telegram=False,
+        include_reddit=False,
+        include_tiktok=False,
+    )
+    try:
+        langs, mode = _choose_pull_languages(spec)
+    except ValueError as e:
+        return {"started": False, "error": str(e)}
+    target = _claims_target_per_language(len(langs))
+    started, snapshot = pull_job.start(
+        lambda job: _run_pull(job, sources, 0, target, langs, mode)
+    )
+    return {"started": started, "already_running": not started, "job": snapshot}
+
+
+def telegram_runtime_hooks() -> dict:
+    return {
+        "wait_for_seeding": wait_for_seeding,
+        "pull_status": lambda: pull_job.snapshot(),
+        "pull_report": lambda: pull_job.report(),
+        "ingest_languages": ingest_languages,
+        "start_pull": _start_pull_for_bot,
+        "refresh_claim_evidence": _redraft_with_live_evidence,
+        "start_bulk_evidence_refresh": lambda: refresh_all_evidence(all_claims=False),
+        "evidence_refresh_status": refresh_all_evidence_status,
+    }
+
+
 @asynccontextmanager
 async def lifespan(_app):
     maybe_start_seeding()
-    yield
+    maybe_start_telegram_bot(**telegram_runtime_hooks())
+    try:
+        yield
+    finally:
+        stop_telegram_bot()
 
 
 app = FastAPI(
@@ -144,6 +187,7 @@ app.add_middleware(
 
 # ─── Health Check ────────────────────────────────────────────
 app.include_router(voice_router)
+app.include_router(telegram_router)
 
 
 @app.get("/health")
