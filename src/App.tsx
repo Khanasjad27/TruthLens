@@ -20,11 +20,23 @@ const SpreadIntelligencePage = lazy(() =>
 const EvidenceReviewPage = lazy(() =>
   import('./pages/EvidenceReviewPage').then((m) => ({ default: m.EvidenceReviewPage })),
 );
+const HumanReviewPage = lazy(() =>
+  import('./pages/HumanReviewPage').then((m) => ({ default: m.HumanReviewPage })),
+);
 const CounterNarrativePage = lazy(() =>
   import('./pages/CounterNarrativePage').then((m) => ({ default: m.CounterNarrativePage })),
 );
 const UploadVerifyPage = lazy(() =>
   import('./pages/UploadVerifyPage').then((m) => ({ default: m.UploadVerifyPage })),
+);
+const AuthPage = lazy(() =>
+  import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })),
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
 const IngestModal = lazy(() =>
   import('./components/IngestModal').then((m) => ({ default: m.IngestModal })),
@@ -39,23 +51,71 @@ import {
 import { LANGUAGES } from './i18n/translations';
 import { useLanguage } from './context/LanguageContext';
 import { 
+  AuthUser,
   IncidentClaim, 
   PipelineStage, 
   Platform, 
   SystemMetrics,
-  MainAppPage
+  MainAppPage,
+  hasFeatureAccess,
 } from './types';
 import { CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { GlobalVoiceAssistant } from './components/voice/GlobalVoiceAssistant';
+import {
+  buildHashForPage,
+  clearPersistedNavigation,
+  loadPersistedNavigation,
+  parseHashRoute,
+  savePersistedNavigation,
+} from './lib/pagePersistence';
 
 function MisinformationContainmentApp() {
   const { t } = useLanguage();
 
-  const [activePage, setActivePage] = useState<MainAppPage>('home');
+  const initialNavRef = useRef(
+    typeof window === 'undefined'
+      ? { page: 'home' as MainAppPage, incidentId: '' }
+      : loadPersistedNavigation(window.location.hash, window.sessionStorage),
+  );
+  const [activePage, setActivePageState] = useState<MainAppPage>(initialNavRef.current.page);
+  const [currentIncidentId, setCurrentIncidentIdState] = useState<string>(initialNavRef.current.incidentId);
+  const activePageRef = useRef<MainAppPage>(activePage);
+  const currentIncidentIdRef = useRef<string>(currentIncidentId);
+  activePageRef.current = activePage;
+  currentIncidentIdRef.current = currentIncidentId;
+
+  const setActivePage = React.useCallback((nextPage: MainAppPage) => {
+    const prevPage = activePageRef.current;
+    activePageRef.current = nextPage;
+    setActivePageState(nextPage);
+    if (typeof window === 'undefined') return;
+    savePersistedNavigation(nextPage, currentIncidentIdRef.current, window.sessionStorage);
+    const targetHash = buildHashForPage(nextPage, currentIncidentIdRef.current);
+    if (nextPage !== prevPage) {
+      window.history.pushState({ page: nextPage, incidentId: currentIncidentIdRef.current }, '', targetHash);
+    } else if (window.location.hash !== targetHash) {
+      window.history.replaceState({ page: nextPage, incidentId: currentIncidentIdRef.current }, '', targetHash);
+    }
+  }, []);
+
+  const setCurrentIncidentId: React.Dispatch<React.SetStateAction<string>> = React.useCallback((next) => {
+    const resolved = typeof next === 'function' ? next(currentIncidentIdRef.current) : next;
+    currentIncidentIdRef.current = resolved;
+    setCurrentIncidentIdState(resolved);
+    if (typeof window === 'undefined') return;
+    savePersistedNavigation(activePageRef.current, resolved, window.sessionStorage);
+    const targetHash = buildHashForPage(activePageRef.current, resolved);
+    if (window.location.hash !== targetHash) {
+      window.history.replaceState({ page: activePageRef.current, incidentId: resolved }, '', targetHash);
+    }
+  }, []);
+
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [authTokenExpiresAt, setAuthTokenExpiresAt] = useState<number | null>(null);
+  const [authError, setAuthError] = useState('');
 
   const [incidents, setIncidents] = useState<IncidentClaim[]>([]);
-  const [currentIncidentId, setCurrentIncidentId] = useState<string>('');
   // null = not checked yet, true = reachable, false = offline
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [evidenceStore, setEvidenceStore] = useState<EvidenceStore>(EMPTY_EVIDENCE_STORE);
@@ -67,6 +127,7 @@ function MisinformationContainmentApp() {
   const [isSimulating, setIsSimulating] = useState(false);
   const [isDispatching, setIsDispatching] = useState(false);
   const [notificationToast, setNotificationToast] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   // No mock fallback: if the backend is unreachable we say so instead of
   // silently rendering demo incidents that look real.
@@ -106,10 +167,70 @@ function MisinformationContainmentApp() {
       })
       .catch(() => {});
 
-  // Sync with backend on initial mount
+  // Sync with backend on initial mount and keep browser Back/Forward + reload aligned
   useEffect(() => {
+    const initialHash = buildHashForPage(activePageRef.current, currentIncidentIdRef.current);
+    savePersistedNavigation(activePageRef.current, currentIncidentIdRef.current, window.sessionStorage);
+    if (!window.location.search && window.location.hash !== initialHash) {
+      window.history.replaceState(
+        { page: activePageRef.current, incidentId: currentIncidentIdRef.current },
+        '',
+        initialHash,
+      );
+    }
+
+    const syncFromLocation = (state?: { page?: MainAppPage; incidentId?: string } | null) => {
+      const parsed = parseHashRoute(window.location.hash);
+      const nextPage = parsed.page ?? (state?.page ?? 'home');
+      const nextIncident = parsed.incidentId || state?.incidentId || currentIncidentIdRef.current;
+      activePageRef.current = nextPage;
+      setActivePageState(nextPage);
+      if (nextIncident) {
+        currentIncidentIdRef.current = nextIncident;
+        setCurrentIncidentIdState(nextIncident);
+      }
+      savePersistedNavigation(nextPage, nextIncident, window.sessionStorage);
+    };
+
+    const onPopState = (e: PopStateEvent) => {
+      syncFromLocation((e.state as { page?: MainAppPage; incidentId?: string } | null) ?? null);
+    };
+    const onHashChange = () => {
+      syncFromLocation(null);
+    };
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('hashchange', onHashChange);
+
     refreshClaims();
     refreshEvidence();
+
+    const params = new URLSearchParams(window.location.search);
+    const oauthStatus = params.get('auth_status');
+    const oauthErr = params.get('auth_error');
+    if (oauthStatus || oauthErr) {
+      window.history.replaceState({}, '', window.location.pathname + initialHash);
+    }
+    if (oauthErr) {
+      setAuthError(oauthErr);
+      setActivePage('auth');
+    }
+
+    fetch('/api/auth/me', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const user = data?.user || null;
+        setCurrentUser(user);
+        setAuthTokenExpiresAt(typeof data?.expires_at === 'number' ? data.expires_at : null);
+        if (data?.expired) {
+          setAuthError('Your session has expired. Please sign in again.');
+          clearPersistedNavigation(window.sessionStorage);
+          setActivePage('auth');
+        } else if (oauthStatus === 'success' && user) {
+          setActivePage('dashboard');
+          showToast(`Signed in as ${user.name}`, 'success');
+        }
+      })
+      .catch(() => {});
     // If a pull is already running (for example the page was reloaded), follow it.
     fetch('/api/ingest/status')
       .then((r) => (r.ok ? r.json() : null))
@@ -125,6 +246,10 @@ function MisinformationContainmentApp() {
       .catch(() => {});
     // Theme class is owned by ThemeProvider (dark is its default), so it
     // must not be forced here or the light toggle can never take effect.
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('hashchange', onHashChange);
+    };
   }, []);
 
   const currentIncident = incidents.find((i) => i.id === currentIncidentId) || incidents[0];
@@ -164,12 +289,24 @@ function MisinformationContainmentApp() {
     };
   })();
 
-  const showToast = (message: string, type: 'success' | 'info' = 'success') => {
+  const showToast = (message: string, type: 'success' | 'info' = 'success', durationMs = 2600) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setNotificationToast({ message, type });
-    setTimeout(() => {
+    toastTimerRef.current = window.setTimeout(() => {
       setNotificationToast(null);
-    }, 4500);
+      toastTimerRef.current = null;
+    }, durationMs);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Simulate 90-second run
   const handleSimulate90sRun = () => {
@@ -598,48 +735,168 @@ function MisinformationContainmentApp() {
     transition: { duration: 0.12, ease: 'easeOut' as const },
   };
 
-  if (activePage === 'home') {
-    return (
+  const handleSessionExpired = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch {}
+    clearPersistedNavigation(window.sessionStorage);
+    setCurrentUser(null);
+    setAuthTokenExpiresAt(null);
+    setAuthError('Your session has expired. Please sign in again.');
+    setActivePage('auth');
+  };
+
+  // Enforce strict JWT expiration logout both by exact timer and tab refocus check
+  useEffect(() => {
+    if (!currentUser || !authTokenExpiresAt) return;
+    const msLeft = authTokenExpiresAt * 1000 - Date.now();
+    if (msLeft <= 0) {
+      void handleSessionExpired();
+      return;
+    }
+    const timerId = window.setTimeout(() => {
+      void handleSessionExpired();
+    }, Math.min(msLeft, 2_147_000_000));
+
+    const verifyJwt = () => {
+      if (document.visibilityState === 'hidden') return;
+      fetch('/api/auth/me', { credentials: 'include' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data?.user) {
+            void handleSessionExpired();
+          }
+        })
+        .catch(() => {});
+    };
+
+    window.addEventListener('focus', verifyJwt);
+    document.addEventListener('visibilitychange', verifyJwt);
+    return () => {
+      window.clearTimeout(timerId);
+      window.removeEventListener('focus', verifyJwt);
+      document.removeEventListener('visibilitychange', verifyJwt);
+    };
+  }, [currentUser, authTokenExpiresAt]);
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch {}
+    clearPersistedNavigation(window.sessionStorage);
+    setCurrentUser(null);
+    setAuthTokenExpiresAt(null);
+    activePageRef.current = 'home';
+    setActivePageState('home');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({ page: 'home' }, '', '#/');
+    }
+  };
+
+  const firstAllowedPage = (user: AuthUser | null): MainAppPage => {
+    const order: MainAppPage[] = [
+      'dashboard',
+      'live_claims',
+      'investigation',
+      'spread_intelligence',
+      'evidence_review',
+      'human_review',
+      'counter_narrative',
+      'upload_verify',
+      'profile',
+    ];
+    return order.find((p) => hasFeatureAccess(user, p)) || 'profile';
+  };
+
+  useEffect(() => {
+    if (!currentUser) return;
+    if (activePage === 'home' || activePage === 'auth' || activePage === 'admin' || activePage === 'profile') {
+      return;
+    }
+    if (!hasFeatureAccess(currentUser, activePage)) {
+      setActivePage(firstAllowedPage(currentUser));
+    }
+  }, [currentUser, activePage]);
+
+  let content: React.ReactNode;
+
+  if (activePage === 'admin') {
+    content = (
+      <Suspense fallback={<div className="min-h-screen bg-[#f8f8f8]" />}>
+        <AdminPage onNavigate={setActivePage} />
+      </Suspense>
+    );
+  } else if (activePage === 'auth') {
+    content = (
+      <Suspense fallback={<div className="min-h-screen hero-atmosphere" />}>
+        <AuthPage
+          initialError={authError}
+          onAuthenticated={(user, expiresAt) => {
+            setCurrentUser(user);
+            setAuthTokenExpiresAt(typeof expiresAt === 'number' ? expiresAt : null);
+            setAuthError('');
+            setActivePage(firstAllowedPage(user));
+            showToast(`Signed in as ${user.name}`, 'success');
+          }}
+          onNavigate={setActivePage}
+        />
+      </Suspense>
+    );
+  } else if (activePage === 'home') {
+    content = (
       <div className="min-h-screen bg-[var(--page-bg)] text-[var(--page-fg)]">
         <HomePage
           setPage={setActivePage}
           onOpenIngestModal={() => setIsIngestModalOpen(true)}
-          backendOnline={backendOnline}
+          backendOnline={Boolean(backendOnline)}
           claimsCount={incidents.length}
           evidenceCount={evidenceStore.count}
+          currentUser={currentUser}
         />
         <Suspense fallback={null}>
           <IngestModal
             isOpen={isIngestModalOpen}
             onClose={() => setIsIngestModalOpen(false)}
             onSubmitClaim={handleSubmitClaim}
+            onOpenUpload={() => {
+              setIsIngestModalOpen(false);
+              setActivePage('upload_verify');
+            }}
             isProcessing={isProcessing}
           />
         </Suspense>
       </div>
     );
-  }
-
-  return (
+  } else {
+    content = (
     <div className="min-h-screen flex operator-shell bg-[var(--page-bg)] text-[var(--page-fg)] transition-colors duration-200">
       {/* Toast Notification Banner */}
-      {notificationToast && (
-        <div className="fixed bottom-5 right-5 z-50">
-          <div className={`px-4 py-3 rounded-lg border shadow-lg flex items-center space-x-3 text-xs font-medium bg-[var(--bg-surface)] text-[var(--page-fg)] ${
-            notificationToast.type === 'success'
-              ? 'border-emerald-500/50'
-              : 'border-[var(--border-strong)]'
-          }`}>
-            <CheckCircle2 className={`w-4 h-4 shrink-0 ${notificationToast.type === 'success' ? 'text-emerald-500' : 'text-[var(--text-muted)]'}`} />
-            <span className="font-mono">{notificationToast.message}</span>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {notificationToast && (
+          <motion.div
+            key={notificationToast.message}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.25, ease: 'easeOut' } }}
+            exit={{ opacity: 0, y: 8, transition: { duration: 1.15, ease: 'easeOut' } }}
+            className="fixed bottom-24 right-5 z-50 pointer-events-none"
+          >
+            <div className={`px-4 py-3 rounded-lg border shadow-lg flex items-center space-x-3 text-xs font-medium bg-[var(--bg-surface)] text-[var(--page-fg)] ${
+              notificationToast.type === 'success'
+                ? 'border-emerald-500/50'
+                : 'border-[var(--border-strong)]'
+            }`}>
+              <CheckCircle2 className={`w-4 h-4 shrink-0 ${notificationToast.type === 'success' ? 'text-emerald-500' : 'text-[var(--text-muted)]'}`} />
+              <span className="font-mono">{notificationToast.message}</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Draggable / Hideable Left Sidebar Navigation */}
       <SidebarNav
         activePage={activePage}
         setPage={setActivePage}
+        currentUser={currentUser}
         backendOnline={Boolean(backendOnline)}
         claimsCount={incidents.length}
         evidenceCount={evidenceStore.count}
@@ -653,6 +910,7 @@ function MisinformationContainmentApp() {
       <div className="flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-150">
         <TopSearchHeader
           activePage={activePage}
+          currentUser={currentUser}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           claimsCount={incidents.length}
@@ -742,11 +1000,19 @@ function MisinformationContainmentApp() {
                       refreshEvidence();
                       refreshClaims(true);
                     }}
-                    onRefreshClaimEvidence={handleRefreshClaimEvidence}
+                    setCurrentIncidentId={setCurrentIncidentId}
+                    setPage={setActivePage}
+                  />
+                )}
+
+                {activePage === 'human_review' && (
+                  <HumanReviewPage
+                    currentUser={currentUser}
                     incidents={incidents}
                     setCurrentIncidentId={setCurrentIncidentId}
                     setPage={setActivePage}
                     handleReviewDecision={handleReviewDecision}
+                    onRefreshClaimEvidence={handleRefreshClaimEvidence}
                   />
                 )}
 
@@ -774,6 +1040,18 @@ function MisinformationContainmentApp() {
                     setPage={setActivePage}
                   />
                 )}
+                {activePage === 'profile' && (
+                  <ProfilePage
+                    currentUser={currentUser}
+                    onUserUpdated={(updated) => {
+                      setCurrentUser(updated);
+                      showToast('Profile saved to Neo4j', 'success');
+                    }}
+                    onLogout={handleLogout}
+                    onSessionExpired={handleSessionExpired}
+                    onNavigate={setActivePage}
+                  />
+                )}
               </motion.div>
             </AnimatePresence>
           </Suspense>
@@ -786,18 +1064,33 @@ function MisinformationContainmentApp() {
           isOpen={isIngestModalOpen}
           onClose={() => setIsIngestModalOpen(false)}
           onSubmitClaim={handleSubmitClaim}
+          onOpenUpload={
+            hasFeatureAccess(currentUser, 'upload_verify')
+              ? () => {
+                  setIsIngestModalOpen(false);
+                  setActivePage('upload_verify');
+                }
+              : undefined
+          }
           isProcessing={isProcessing}
         />
       </Suspense>
     </div>
+    );
+  }
+
+  return (
+    <>
+      {content}
+      {currentUser &&
+        activePage !== 'home' &&
+        activePage !== 'auth' &&
+        activePage !== 'admin' &&
+        hasFeatureAccess(currentUser, 'voice_ai') && <GlobalVoiceAssistant />}
+    </>
   );
 }
 
 export default function App() {
-  return (
-    <>
-      <MisinformationContainmentApp />
-      <GlobalVoiceAssistant />
-    </>
-  );
+  return <MisinformationContainmentApp />;
 }

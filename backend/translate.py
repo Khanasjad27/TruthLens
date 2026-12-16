@@ -14,7 +14,7 @@ from llm import complete
 from text_utils import normalize_text
 
 LANGUAGE_NAMES = {
-    "en": "English",
+    "en": "English (UK)",
     "hi": "Hindi (Devanagari script)",
     "mr": "Marathi (Devanagari script)",
     "te": "Telugu (Telugu script)",
@@ -25,6 +25,8 @@ LANGUAGE_NAMES = {
     "ml": "Malayalam (Malayalam script)",
     "pa": "Punjabi (Gurmukhi script)",
     "ur": "Urdu (Perso-Arabic script)",
+    "or": "Odia (Odia script)",
+    "as": "Assamese (Assamese script)",
     "es": "Spanish",
     "fr": "French",
     "de": "German",

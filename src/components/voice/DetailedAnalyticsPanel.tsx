@@ -55,10 +55,10 @@ export const DetailedAnalyticsPanel: React.FC<DetailedAnalyticsPanelProps> = ({
         <div className="space-y-0.5">
           <div className="font-semibold text-[var(--page-fg)] inline-flex items-center gap-1.5 text-[13px]">
             <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)]" />
-            <span>Final Analysis &amp; Methodology Report</span>
+            <span>Fact-Check &amp; Analytics Summary</span>
           </div>
-          <div className="text-[11px] text-[var(--text-muted)] font-mono-code">
-            {report.reportId} · tool: {evidence.toolName} · fresh: {report.dataFreshness}
+          <div className="text-[11px] text-[var(--text-muted)]">
+            Report {report.reportId} · Updated {report.dataFreshness}
           </div>
         </div>
 
@@ -83,7 +83,7 @@ export const DetailedAnalyticsPanel: React.FC<DetailedAnalyticsPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--page-fg)] text-xs">
             <FileText className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-            <span>Simplified Final Conclusion</span>
+            <span>Bottom Line</span>
           </span>
           <span className={`px-2.5 py-0.5 rounded-full border text-[10.5px] font-semibold ${verdictStyle}`}>
             {report.verdictLabel}
@@ -99,7 +99,7 @@ export const DetailedAnalyticsPanel: React.FC<DetailedAnalyticsPanelProps> = ({
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--page-fg)]">
             <Calculator className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-            <span>How the Backend Calculated This (Step-by-Step)</span>
+            <span>How We Reached This Result (Step by Step)</span>
           </div>
 
           <div className="space-y-2">
@@ -112,19 +112,21 @@ export const DetailedAnalyticsPanel: React.FC<DetailedAnalyticsPanelProps> = ({
                   <span className="font-semibold text-[var(--page-fg)]">
                     Step {step.step}: {step.title}
                   </span>
-                  <span className="font-mono-code text-[10.5px] px-2 py-0.5 rounded bg-[var(--accent-tint)] text-[var(--accent-primary)]">
+                  <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-[var(--accent-tint)] text-[var(--accent-primary)]">
                     {step.output}
                   </span>
                 </div>
-                <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">
+                <p className="text-[11.5px] text-[var(--page-fg)]/85 leading-relaxed">
                   {step.simpleExplanation}
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 text-[10.5px] font-mono-code text-[var(--text-muted)]">
-                  <div className="rounded bg-[var(--bg-sunken)] px-2 py-1 border border-[var(--border-subtle)]">
-                    Rule: {step.formula}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px] text-[var(--text-muted)]">
+                  <div className="rounded-lg bg-[var(--bg-sunken)] px-2.5 py-1.5 border border-[var(--border-subtle)]">
+                    <span className="font-semibold text-[var(--page-fg)]">How it works: </span>
+                    {step.formula}
                   </div>
-                  <div className="rounded bg-[var(--bg-sunken)] px-2 py-1 border border-[var(--border-subtle)]">
-                    Inputs: {step.inputs}
+                  <div className="rounded-lg bg-[var(--bg-sunken)] px-2.5 py-1.5 border border-[var(--border-subtle)]">
+                    <span className="font-semibold text-[var(--page-fg)]">What was measured: </span>
+                    {step.inputs}
                   </div>
                 </div>
               </div>
@@ -153,7 +155,7 @@ export const DetailedAnalyticsPanel: React.FC<DetailedAnalyticsPanelProps> = ({
       {report.evidenceSources.length > 0 && (
         <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3 space-y-2">
           <div className="text-[11px] font-semibold text-[var(--page-fg)]">
-            Grounding Evidence &amp; Tracked Claims ({report.evidenceSources.length})
+            Supporting Sources &amp; Tracked Claims ({report.evidenceSources.length})
           </div>
           <div className="space-y-1.5">
             {report.evidenceSources.slice(0, 5).map((ev, i) => (
@@ -171,7 +173,7 @@ export const DetailedAnalyticsPanel: React.FC<DetailedAnalyticsPanelProps> = ({
         <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
         <div className="space-y-1">
           <div>
-            <strong className="text-[var(--page-fg)]">Data Source:</strong> {report.dataSource}
+            <strong className="text-[var(--page-fg)]">Based on:</strong> {report.dataSource}
           </div>
           {primary.coverage_note && <div>{primary.coverage_note}</div>}
           {report.limitations.map((lim, i) => (

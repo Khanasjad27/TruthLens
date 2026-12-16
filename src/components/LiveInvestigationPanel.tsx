@@ -85,6 +85,80 @@ function fmtDateTime(raw?: string): string {
   });
 }
 
+function renderInlineParts(line: string): React.ReactNode[] {
+  const cleaned = line.replace(/\$([A-Za-z0-9_]+)\$/g, (_, sym) => sym.replace(/_/g, ''));
+  const tokenRe = /(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
+  const out: React.ReactNode[] = [];
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = tokenRe.exec(cleaned)) !== null) {
+    if (match.index > lastIdx) {
+      out.push(cleaned.slice(lastIdx, match.index));
+    }
+    const tok = match[0];
+    if (tok.startsWith('**') && tok.endsWith('**')) {
+      out.push(
+        <strong key={key++} className="font-bold text-[var(--page-fg)]">
+          {tok.slice(2, -2)}
+        </strong>,
+      );
+    } else if (tok.startsWith('*') && tok.endsWith('*')) {
+      out.push(
+        <em key={key++} className="italic">
+          {tok.slice(1, -1)}
+        </em>,
+      );
+    } else {
+      const lm = /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/.exec(tok);
+      if (lm) {
+        out.push(
+          <a
+            key={key++}
+            href={lm[2]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#14E6B8] hover:underline font-medium"
+          >
+            {lm[1]}
+          </a>,
+        );
+      } else {
+        out.push(tok);
+      }
+    }
+    lastIdx = match.index + tok.length;
+  }
+
+  if (lastIdx < cleaned.length) {
+    out.push(cleaned.slice(lastIdx));
+  }
+  return out;
+}
+
+function renderChatBody(content: string): React.ReactNode {
+  const lines = String(content || '').split(/\r?\n/);
+  return (
+    <div className="space-y-1.5">
+      {lines.map((raw, idx) => {
+        const trimmed = raw.trim();
+        if (!trimmed) return <div key={idx} className="h-1" />;
+        const bulletMatch = /^[-*•]\s+(.*)$/.exec(trimmed);
+        if (bulletMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="text-[#14E6B8] font-bold leading-5">•</span>
+              <span className="flex-1">{renderInlineParts(bulletMatch[1])}</span>
+            </div>
+          );
+        }
+        return <div key={idx}>{renderInlineParts(trimmed)}</div>;
+      })}
+    </div>
+  );
+}
+
 function badgeFor(vclass: LiveFinding['verification_classification']): { label: string; cls: string } {
   switch (vclass) {
     case 'officially_confirmed':
@@ -681,7 +755,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                         : 'mr-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--page-fg)]'
                     }`}
                   >
-                    <div className="whitespace-pre-wrap">{m.content}</div>
+                    {renderChatBody(m.content)}
                     {m.citations && m.citations.length > 0 && (
                       <div className="mt-1.5 pt-1.5 border-t border-[var(--border-subtle)] flex flex-wrap gap-2">
                         {m.citations.slice(0, 4).map((c, idx) => (

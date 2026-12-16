@@ -1,4 +1,50 @@
-export type MainAppPage = 'home' | 'dashboard' | 'live_claims' | 'upload_verify' | 'investigation' | 'spread_intelligence' | 'evidence_review' | 'counter_narrative';
+export type MainAppPage =
+  | 'home'
+  | 'auth'
+  | 'profile'
+  | 'admin'
+  | 'dashboard'
+  | 'live_claims'
+  | 'upload_verify'
+  | 'investigation'
+  | 'spread_intelligence'
+  | 'evidence_review'
+  | 'human_review'
+  | 'counter_narrative';
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  provider: 'local' | 'google' | string;
+  avatar_url?: string;
+  role?: string;
+  assigned_role_id?: string;
+  allowed_features?: string[] | null;
+  account_status?: string;
+  is_journalist?: boolean;
+  professional_verified?: boolean;
+  journalist_status?: string;
+  assigned_badge?: string;
+  profession?: string;
+  journalist_id_number?: string;
+  id_card_photo?: string;
+  phone_number?: string;
+  phone_verified?: boolean;
+  organization?: string;
+  location?: string;
+  preferred_language?: string;
+  website?: string;
+  bio?: string;
+  created_at?: number;
+  last_login_at?: number;
+  updated_at?: number;
+}
+
+export function hasFeatureAccess(user: AuthUser | null | undefined, feature: string): boolean {
+  if (!user || !Array.isArray(user.allowed_features)) return true;
+  return user.allowed_features.includes(feature);
+}
 
 export type FeatureSubTab =
   | 'pipeline'
@@ -339,4 +385,54 @@ export interface PipelineStageTransitionInfo {
   triggerEvent: string;
   dataPayloadPassed: string[];
   verificationCriteria: string;
+}
+
+export type NewsVoteKind = 'claim' | 'authentic' | 'needs_review';
+export type EvidenceStanceKind = 'supports_authentic' | 'supports_claim' | 'context';
+
+export interface JournalistEvidenceEntry {
+  id: string;
+  news_id: string;
+  topic: string;
+  summary: string;
+  source_url?: string;
+  stance: EvidenceStanceKind | string;
+  author_id: string;
+  author_name: string;
+  author_badge: string;
+  author_org: string;
+  created_at: number;
+}
+
+export interface AdminNewsReport {
+  verdict: 'marked_claim' | 'marked_authentic' | string;
+  title: string;
+  summary: string;
+  body: string;
+  selected_evidence_ids: string[];
+  reviewed_by: string;
+  reviewed_at: number;
+}
+
+export interface UnclaimedNewsItem {
+  id: string;
+  headline: string;
+  topic: string;
+  source: string;
+  url?: string;
+  published_at?: string;
+  status: 'unclaimed' | 'marked_claim' | 'marked_authentic' | string;
+  created_at: number;
+  updated_at: number;
+  vote_counts: {
+    claim: number;
+    authentic: number;
+    needs_review: number;
+    total: number;
+  };
+  viewer_vote?: NewsVoteKind | '';
+  voters?: Array<{ user_id: string; user_name: string; vote: NewsVoteKind; updated_at: number }>;
+  evidence_count: number;
+  evidences: JournalistEvidenceEntry[];
+  admin_report?: AdminNewsReport | null;
 }

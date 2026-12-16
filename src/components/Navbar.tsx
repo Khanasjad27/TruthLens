@@ -8,7 +8,6 @@ import {
   Settings,
   RefreshCw,
   Plus,
-  UploadCloud,
   Bell,
   Moon,
   Sun,
@@ -17,8 +16,10 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   GripVertical,
+  UserCircle,
+  Scale,
 } from 'lucide-react';
-import { MainAppPage } from '../types';
+import { MainAppPage, hasFeatureAccess, type AuthUser } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { LANGUAGES, PRIMARY_LANGUAGES } from '../i18n/translations';
@@ -50,6 +51,7 @@ export function loadSavedSidebarState(): { width: number; hidden: boolean } {
 interface SidebarNavProps {
   activePage: MainAppPage;
   setPage: (page: MainAppPage) => void;
+  currentUser?: AuthUser | null;
   backendOnline: boolean;
   claimsCount: number;
   evidenceCount: number;
@@ -61,6 +63,7 @@ interface SidebarNavProps {
 
 interface TopSearchHeaderProps {
   activePage: MainAppPage;
+  currentUser?: AuthUser | null;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   claimsCount: number;
@@ -101,6 +104,12 @@ const SIDEBAR_ITEMS: Array<{
     icon: ClipboardCheck,
   },
   {
+    id: 'human_review',
+    labelKey: 'nav.humanReview',
+    fallback: 'Human Review',
+    icon: Scale,
+  },
+  {
     id: 'counter_narrative',
     labelKey: 'nav.counterNarrative',
     fallback: 'Counter Narrative',
@@ -111,6 +120,7 @@ const SIDEBAR_ITEMS: Array<{
 export const SidebarNav: React.FC<SidebarNavProps> = ({
   activePage,
   setPage,
+  currentUser = null,
   backendOnline,
   claimsCount,
   evidenceCount,
@@ -265,11 +275,44 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
       {/* Main Workspace Tabs */}
       <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto" aria-label="Workspace sections">
-        {SIDEBAR_ITEMS.map(renderNavItem)}
+        {SIDEBAR_ITEMS.filter((item) => hasFeatureAccess(currentUser, item.id)).map(renderNavItem)}
       </nav>
 
-      {/* Bottom Settings + Light/Dark Pill Switch */}
+      {/* Bottom Profile + Settings + Light/Dark Pill Switch */}
       <div className="px-4 pb-5 pt-3 border-t border-[var(--border-subtle)] space-y-3 shrink-0 relative">
+        <button
+          type="button"
+          onClick={() => selectPage('profile')}
+          className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-[13.5px] font-medium transition-all cursor-pointer text-left border ${
+            activePage === 'profile'
+              ? 'bg-[#14E6B8]/12 border-[#14E6B8]/35 text-[var(--page-fg)] shadow-[inset_3px_0_0_#14E6B8]'
+              : 'border-transparent text-[var(--text-muted)] hover:text-[var(--page-fg)] hover:bg-white/[0.04]'
+          }`}
+        >
+          <span className="flex items-center gap-2.5 min-w-0">
+            {currentUser?.avatar_url ? (
+              <img
+                src={currentUser.avatar_url}
+                alt={currentUser.name}
+                className="w-5 h-5 rounded-full object-cover shrink-0 border border-[var(--border-subtle)]"
+              />
+            ) : (
+              <UserCircle
+                className={`w-[17px] h-[17px] shrink-0 ${
+                  activePage === 'profile' ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'
+                }`}
+              />
+            )}
+            <span className="truncate">{tr('Profile')}</span>
+          </span>
+          {currentUser && (
+            <span
+              className="w-2 h-2 rounded-full bg-[#14E6B8] shrink-0"
+              title={currentUser.name}
+            />
+          )}
+        </button>
+
         {showSettings && (
           <div className="mb-2 p-3 rounded-xl bg-[var(--bg-sunken)] border border-[var(--border-subtle)] text-[11.5px] space-y-2.5 shadow-xl">
             <div className="space-y-1">
@@ -388,6 +431,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
 export const TopSearchHeader: React.FC<TopSearchHeaderProps> = ({
   activePage,
+  currentUser = null,
   searchQuery,
   setSearchQuery,
   claimsCount,
@@ -476,63 +520,54 @@ export const TopSearchHeader: React.FC<TopSearchHeaderProps> = ({
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          onClick={onPullLive}
-          disabled={isSyncing}
-          className="inline-flex items-center gap-1.5 p-2 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[#14E6B8] transition-colors cursor-pointer disabled:opacity-55 shrink-0"
-          title={tr('Fetch fresh posts from NewsAPI, YouTube and RSS, then run the pipeline')}
-          aria-label="Pull live claims"
-        >
-          <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-[#14E6B8]' : ''}`} />
-          {isSyncing && pullStatus ? (
-            <span className="max-w-[110px] truncate text-[11px] font-mono-code text-[#14E6B8]">{pullStatus}</span>
-          ) : null}
-        </button>
+        {hasFeatureAccess(currentUser, 'pull_live') && (
+          <button
+            type="button"
+            onClick={onPullLive}
+            disabled={isSyncing}
+            className="inline-flex items-center gap-1.5 p-2 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[#14E6B8] transition-colors cursor-pointer disabled:opacity-55 shrink-0"
+            title={tr('Fetch fresh posts from NewsAPI, YouTube and RSS, then run the pipeline')}
+            aria-label="Pull live claims"
+          >
+            <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-[#14E6B8]' : ''}`} />
+            {isSyncing && pullStatus ? (
+              <span className="max-w-[110px] truncate text-[11px] font-mono-code text-[#14E6B8]">{pullStatus}</span>
+            ) : null}
+          </button>
+        )}
 
-        <button
-          type="button"
-          onClick={onOpenIngestModal}
-          className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] text-[#04211A] text-xs font-semibold transition-colors cursor-pointer shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5 shrink-0" />
-          <span>{tr('Submit Claim')}</span>
-        </button>
+        {hasFeatureAccess(currentUser, 'submit_claim') && (
+          <button
+            type="button"
+            onClick={onOpenIngestModal}
+            className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] text-[#04211A] text-xs font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span>{tr('Submit Claim')}</span>
+          </button>
+        )}
 
-        <button
-          type="button"
-          onClick={() => onOpenPage('upload_verify')}
-          className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg border text-xs font-semibold transition-all cursor-pointer shrink-0 ${
-            activePage === 'upload_verify'
-              ? 'bg-[#14E6B8]/15 border-[#14E6B8] text-[#14E6B8] shadow-sm'
-              : 'bg-[var(--bg-sunken)] border-[var(--border-muted)] hover:border-[#14E6B8]/60 hover:bg-[#14E6B8]/10 text-[var(--page-fg)]'
-          }`}
-          title={tr('Upload image, video, audio, PDF, doc or CSV for extraction and verification')}
-          aria-label="Upload Media or File"
-        >
-          <UploadCloud className="w-3.5 h-3.5 shrink-0 text-[#14E6B8]" />
-          <span className="hidden md:inline">{tr('Upload')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onOpenPage('live_claims')}
-          className={`relative inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg border text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0 ${
-            activePage === 'live_claims'
-              ? 'bg-red-500/15 border-red-500/55 text-[var(--page-fg)] shadow-sm'
-              : 'bg-[var(--bg-sunken)] border-red-500/35 hover:border-red-500/75 hover:bg-red-500/10 text-[var(--page-fg)]'
-          }`}
-          title={tr('Go to Live claims feed')}
-          aria-label="Live claims"
-        >
-          <Bell className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-red-500 shrink-0" />
-          <span>{tr('Live claims')}</span>
-          {claimsCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] sm:text-[10.5px] font-bold leading-none">
-              {claimsCount}
-            </span>
-          )}
-        </button>
+        {hasFeatureAccess(currentUser, 'live_claims') && (
+          <button
+            type="button"
+            onClick={() => onOpenPage('live_claims')}
+            className={`relative inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg border text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0 ${
+              activePage === 'live_claims'
+                ? 'bg-red-500/15 border-red-500/55 text-[var(--page-fg)] shadow-sm'
+                : 'bg-[var(--bg-sunken)] border-red-500/35 hover:border-red-500/75 hover:bg-red-500/10 text-[var(--page-fg)]'
+            }`}
+            title={tr('Go to Live claims feed')}
+            aria-label="Live claims"
+          >
+            <Bell className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-red-500 shrink-0" />
+            <span>{tr('Live claims')}</span>
+            {claimsCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] sm:text-[10.5px] font-bold leading-none">
+                {claimsCount}
+              </span>
+            )}
+          </button>
+        )}
       </div>
     </header>
   );

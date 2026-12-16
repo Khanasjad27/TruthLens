@@ -74,9 +74,18 @@ const ARCS: Array<[number, number]> = [
   [1, 3],
 ];
 
-export const Globe3D: React.FC = () => {
+interface Globe3DProps {
+  revolving?: boolean;
+}
+
+export const Globe3D: React.FC<Globe3DProps> = ({ revolving = true }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const rotRef = useRef({ yaw: 1.85, pitch: 0.22, dragging: false, lastX: 0, lastY: 0 });
+  const rotRef = useRef({ yaw: 1.85, pitch: 0.22, dragging: false, lastX: 0, lastY: 0, spinFactor: revolving ? 1 : 0 });
+  const revolvingRef = useRef(revolving);
+
+  useEffect(() => {
+    revolvingRef.current = revolving;
+  }, [revolving]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -147,9 +156,14 @@ export const Globe3D: React.FC = () => {
     };
 
     const draw = () => {
-      tick += 0.014;
       const rot = rotRef.current;
-      if (!rot.dragging) rot.yaw += 0.0034;
+      if (revolvingRef.current) {
+        rot.spinFactor = Math.min(1, rot.spinFactor + 0.035);
+        tick += 0.014 * rot.spinFactor;
+        if (!rot.dragging) rot.yaw += 0.0042 * rot.spinFactor;
+      } else {
+        rot.spinFactor = 0;
+      }
 
       ctx.clearRect(0, 0, W, H);
 
