@@ -115,6 +115,13 @@ class _FakeSession:
             u["enc_salt"] = params["enc_salt"]
             u["enc_profile"] = params["enc_profile"]
             return _FakeResult({"u": dict(u)})
+        if "WHERE r.id = $rid OR toLower(r.name) = $rname" in q:
+            rid = str(params.get("rid") or "")
+            rname = str(params.get("rname") or "").lower()
+            for r in self._roles.values():
+                if r.get("id") == rid or r.get("name", "").lower() == rname:
+                    return _FakeResult({"r": dict(r)})
+            return _FakeResult(None)
         if "WHERE r.id = 'role_general_citizen'" in q:
             for r in self._roles.values():
                 if r.get("id") == "role_general_citizen" or r.get("name", "").lower() == "general citizen":
@@ -244,7 +251,9 @@ class AuthArgon2AndJwtTests(unittest.TestCase):
         self.assertNotIn("iVBORw0KGgo", repr(raw_node))
 
         fetched = auth.get_user_by_id(journalist["id"])
-        self.assertEqual(fetched["role"], "General Citizen")
+        self.assertEqual(fetched["role"], "Professional Journalist")
+        self.assertEqual(fetched["assigned_role_id"], "role_professional_journalist")
+        self.assertIn("human_review", fetched["allowed_features"])
         self.assertTrue(fetched["is_journalist"])
         self.assertFalse(fetched["professional_verified"])
         self.assertEqual(fetched["journalist_status"], "unverified")

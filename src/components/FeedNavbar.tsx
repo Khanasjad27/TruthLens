@@ -20,11 +20,6 @@ export const FeedNavbar: React.FC<FeedNavbarProps> = ({
 }) => {
   const { tr } = useLanguage();
 
-  const scrollToSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   return (
     <header
       className={`sticky top-0 z-40 w-full border-b transition-[background-color,border-color,backdrop-filter] duration-[1100ms] ease-out ${
@@ -58,14 +53,6 @@ export const FeedNavbar: React.FC<FeedNavbarProps> = ({
             <span className="hidden lg:inline-block text-[13.5px] font-normal text-[var(--ln-body)] truncate">
               {tr('Misinformation Intelligence Platform')}
             </span>
-            <span className="h-5 w-px bg-[var(--ln-line)] mx-4 shrink-0" />
-            <button
-              type="button"
-              onClick={() => scrollToSection('methodology')}
-              className="px-3 py-1.5 rounded-lg text-[13.5px] font-medium text-[var(--ln-nav)] hover:text-[var(--ln-heading)] hover:bg-[var(--ln-hover)] transition-colors cursor-pointer shrink-0"
-            >
-              {tr('Methodology')}
-            </button>
           </nav>
         </div>
 
