@@ -61,6 +61,11 @@ import threading
 from contextlib import asynccontextmanager
 from voice.routes import router as voice_router
 from live_investigation.routes import router as live_investigation_router
+from auth_routes import router as auth_router, admin_router
+from review_queue_routes import (
+    admin_review_router,
+    user_router as review_queue_user_router,
+)
 
 # Below this many documents the RAG store counts as empty and is re-seeded.
 SEED_MIN_DOCS = 10
@@ -156,6 +161,10 @@ app.add_middleware(
 # ─── Health Check ────────────────────────────────────────────
 app.include_router(voice_router)
 app.include_router(live_investigation_router)
+app.include_router(auth_router)
+app.include_router(admin_router)
+app.include_router(review_queue_user_router)
+app.include_router(admin_review_router)
 
 
 @app.get("/health")
@@ -312,7 +321,8 @@ def ingest_media_and_verify(payload: dict):
     post["source"] = link.site_name or link.platform if link else effective_source
     if extracted.detected_language:
         post["language"] = extracted.detected_language
-    post["find_sightings"] = True
+    # File uploads without a pasted URL skip the 20s synchronous web sightings crawl so evaluation stays fast
+    post["find_sightings"] = bool(link)
 
     result = misinformation_graph.invoke(_graph_input(post))
     invalidate_analytics_cache()

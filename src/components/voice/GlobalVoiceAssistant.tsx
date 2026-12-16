@@ -8,13 +8,33 @@ import {
   loadFloatingPosition,
   saveFloatingPosition,
 } from './FloatingPositionManager';
+import { VOICE_OPEN_STORAGE_KEY } from '../../lib/pagePersistence';
 
 const VoiceAssistantPage = lazy(() =>
   import('./VoiceAssistantPage').then((m) => ({ default: m.VoiceAssistantPage })),
 );
 
 export const GlobalVoiceAssistant: React.FC = () => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem(VOICE_OPEN_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (isOpen) {
+        window.sessionStorage.setItem(VOICE_OPEN_STORAGE_KEY, '1');
+      } else {
+        window.sessionStorage.removeItem(VOICE_OPEN_STORAGE_KEY);
+      }
+    } catch {
+      // ignore blocked storage
+    }
+  }, [isOpen]);
   const [pos, setPos] = useState<FloatingPosition>(() => {
     if (typeof window === 'undefined') return { x: 24, y: 24 };
     return loadFloatingPosition(window.innerWidth, window.innerHeight);

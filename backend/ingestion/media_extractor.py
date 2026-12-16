@@ -191,7 +191,13 @@ def extract_csv_text(raw_bytes: bytes, delimiter: str = ",") -> str:
 
 def _extraction_models() -> list[str]:
     custom = os.getenv("GEMINI_EXTRACTION_MODEL", "").strip()
-    candidates = [custom, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash"]
+    candidates = [
+        custom,
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-flash-lite-latest",
+        "gemini-flash-latest",
+    ]
     seen: list[str] = []
     for m in candidates:
         if m and m not in seen:
@@ -331,35 +337,50 @@ def _extract_with_gemini_multimodal(
             "contents": [{"parts": [media_part, {"text": prompt}]}],
             "generationConfig": {
                 "temperature": 0.1,
-                "maxOutputTokens": 1200,
+                "maxOutputTokens": 700,
                 "responseMimeType": "application/json",
             },
         }
         encoded = json.dumps(payload).encode("utf-8")
+        req_timeout = 25 if (len(raw_bytes) > 1_000_000 or kind in ("video", "audio")) else 12
 
         last_err: Optional[Exception] = None
         for model in _extraction_models():
-            try:
-                req = urllib.request.Request(
-                    f"{GEMINI_API_BASE}/models/{model}:generateContent?key={api_key}",
-                    data=encoded,
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
-                )
-                with urllib.request.urlopen(req, timeout=45) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                text = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
-                parsed = _parse_json_lenient(text)
-                if parsed:
-                    return parsed, model
-            except urllib.error.HTTPError as e:
-                last_err = RuntimeError(f"Gemini {model} HTTP {e.code}: {e.read().decode('utf-8', 'ignore')[:180]}")
-                continue
-            except Exception as e:
-                last_err = e
-                continue
-        raise RuntimeError(str(last_err or "Multimodal extraction failed across available Gemini models"))
+            for attempt in range(2):
+                try:
+                    req = urllib.request.Request(
+                        f"{GEMINI_API_BASE}/models/{model}:generateContent",
+                        data=encoded,
+                        headers={
+                            "Content-Type": "application/json",
+                            "x-goog-api-key": api_key,
+                        },
+                        method="POST",
+                    )
+                    with urllib.request.urlopen(req, timeout=req_timeout) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+                    parsed = _parse_json_lenient(text)
+                    if parsed:
+                        return parsed, model
+                    break
+                except urllib.error.HTTPError as e:
+                    code = e.code
+                    _ = e.read()
+                    if code in (500, 503, 429) and attempt == 0:
+                        time.sleep(0.8)
+                        continue
+                    last_err = RuntimeError(
+                        "The document and image reader is temporarily busy due to high demand. Please try again in a few seconds."
+                        if code in (500, 503, 429)
+                        else f"Could not inspect this file right now (status {code})."
+                    )
+                    break
+                except Exception as e:
+                    last_err = RuntimeError("Reading this file took too long. Please try again in a moment.") if "timed out" in str(e).lower() else e
+                    break
+        raise RuntimeError(str(last_err or "Could not read this file right now. Please try again in a moment."))
     finally:
         if uploaded_uri:
             _gemini_delete_file_by_uri(uploaded_uri, api_key)

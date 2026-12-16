@@ -13,10 +13,10 @@ export const MethodologyPipelineGraph: React.FC<MethodologyPipelineGraphProps> =
     <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3.5 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-semibold text-[var(--page-fg)]">
-          Backend Execution &amp; Methodology Graph
+          How TruthLens Checked This
         </span>
         <span className="text-[10.5px] text-[var(--text-muted)]">
-          Actual stages triggered for this result
+          Steps completed for this check
         </span>
       </div>
 

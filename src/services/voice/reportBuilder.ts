@@ -91,6 +91,13 @@ function cleanAssistantText(text: string): string {
     .trim();
 }
 
+function ensureSentence(text?: string | null): string {
+  const s = String(text || '').trim();
+  if (!s) return '';
+  const capitalized = s.charAt(0).toUpperCase() + s.slice(1);
+  return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
+}
+
 export function buildSimplifiedReport(
   evidence: VoiceAnalyticsEvidence,
   transcript: VoiceTranscriptEntry[],
@@ -153,9 +160,8 @@ export function buildSimplifiedReport(
     const susp = typeof r.suspicion_score === 'number' ? r.suspicion_score : 0;
 
     executiveSummary =
-      `The submitted input ("${r.claim_tested || r.original_text || scope}") was evaluated by the TruthLens Claim Detector ` +
-      `and stopped at Stage 1 because it did not meet the misinformation threshold (Severity ${sev}/10, Confidence ${(conf * 100).toFixed(0)}%). ` +
-      (r.rationale ? `Rationale: ${r.rationale}` : '');
+      `TruthLens checked "${r.claim_tested || r.original_text || scope}" at stage one and cleared it cleanly because it fell below the misleading-claim threshold (severity ${sev} out of 10, ${Math.round(conf * 100)}% confidence). ` +
+      (r.rationale ? ensureSentence(r.rationale) : '');
 
     keyMetrics.push(
       { label: 'Is Misinformation', value: r.is_misinformation ? 'Yes' : 'No' },
@@ -165,41 +171,41 @@ export function buildSimplifiedReport(
     );
 
     pipelineStages.push(
-      { id: 'input', label: '1. Input & Language', detail: `Language: ${r.language || 'en'}`, status: 'executed' },
-      { id: 'detector', label: '2. Claim Detector', detail: `Severity ${sev}/10 · Conf ${conf.toFixed(2)}`, status: 'dropped' },
-      { id: 'origin', label: '3. Origin Tracer', detail: 'Skipped (early stop)', status: 'skipped' },
-      { id: 'spread', label: '4. Spread Predictor', detail: 'Skipped (early stop)', status: 'skipped' },
-      { id: 'rag', label: '5. RAG & HITL Gate', detail: 'Skipped (not stored)', status: 'skipped' },
+      { id: 'input', label: '1. Language Check', detail: `Language: ${r.language || 'en'}`, status: 'executed' },
+      { id: 'detector', label: '2. Claim Check', detail: `Severity ${sev}/10 · ${Math.round(conf * 100)}% confidence`, status: 'dropped' },
+      { id: 'origin', label: '3. Source Tracing', detail: 'Not needed (cleared early)', status: 'skipped' },
+      { id: 'spread', label: '4. Spread Forecast', detail: 'Not needed (cleared early)', status: 'skipped' },
+      { id: 'rag', label: '5. Evidence & Review', detail: 'Not saved to queue', status: 'skipped' },
     );
 
     calculationSteps.push(
       {
         step: 1,
-        title: 'Heuristic Pre-Filter & Language Tagging',
-        formula: 'suspicion_score = min(weighted_cues / 8.0, 1.0)',
-        inputs: `Text length: ${(r.original_text || r.claim_tested || '').length} chars · Language: ${r.language || 'en'}`,
-        output: `suspicion_score = ${susp.toFixed(3)}`,
+        title: 'Checking Language & Viral Cues',
+        formula: 'Counts common clickbait or viral phrasing and detects the script automatically.',
+        inputs: `${(r.original_text || r.claim_tested || '').length} characters · Language: ${r.language || 'en'}`,
+        output: `${Math.round(susp * 100)}% cue signal`,
         simpleExplanation:
-          'TruthLens first tags the language using Unicode script detection and checks for sensationalist or viral cues. This score is only a pre-filter signal and never decides truth on its own.',
+          'TruthLens identifies the language and checks for urgent or sensational phrasing. This quick check only helps prioritize reviews and never calls a statement false by itself.',
       },
       {
         step: 2,
-        title: 'Claim Detector Rubric Scoring (Groq LLM)',
-        formula: 'severity in [1..10], confidence in [0.00..1.00], is_misinformation in {true, false}',
-        inputs: `Claim candidate: "${r.claim_tested || scope}"`,
-        output: `is_misinformation=${Boolean(r.is_misinformation)}, severity=${sev}/10, confidence=${conf.toFixed(2)}`,
+        title: 'Scoring Harm & Confidence',
+        formula: 'Rates potential public harm from 1 (harmless) to 10 (urgent risk) alongside confidence.',
+        inputs: `Text checked: "${r.claim_tested || scope}"`,
+        output: `Not flagged · Severity ${sev}/10 (${Math.round(conf * 100)}% confidence)`,
         simpleExplanation:
-          r.rationale ||
-          'The detector scores the claim against fixed 1–10 severity anchors (1 = neutral/question/factual, 9–10 = severe public harm) and outputs a calibrated confidence.',
+          ensureSentence(r.rationale) ||
+          'The claim check compares the statement against harm levels from 1 to 10 and measures how confident the system is.',
       },
       {
         step: 3,
-        title: 'Conditional LangGraph Routing Decision',
-        formula: 'DROP if (!is_misinformation && severity <= 3) OR (confidence < 0.40 && severity <= 4)',
-        inputs: `is_misinformation=${Boolean(r.is_misinformation)}, severity=${sev}, confidence=${conf.toFixed(2)}`,
-        output: `status = "dropped" (${r.drop_reason || r.drop_code || 'below misinformation threshold'})`,
+        title: 'Deciding Whether to Track Further',
+        formula: 'Clears statements automatically if they are not misleading or fall below tracking confidence.',
+        inputs: `Misleading: ${r.is_misinformation ? 'Yes' : 'No'} · Severity: ${sev}/10 · Confidence: ${Math.round(conf * 100)}%`,
+        output: `Cleared early (${r.drop_reason || r.drop_code || 'below tracking threshold'})`,
         simpleExplanation:
-          'Because the input scored below the tracking threshold, TruthLens deliberately exited the pipeline early and did not store a false-alarm incident in Neo4j.',
+          'Because this input scored below the tracking threshold, TruthLens stopped right away instead of saving a false alarm.',
       },
     );
 
@@ -244,82 +250,89 @@ export function buildSimplifiedReport(
     const conf = typeof det.confidence === 'number' ? det.confidence : brief.detection_confidence;
     const risk = typeof spr.risk_score === 'number' ? spr.risk_score : brief.risk_score;
     const r0 = spr.r0 ?? brief.spread_r0;
+    const riskPct = typeof risk === 'number' ? Math.round(risk * 100) : null;
 
     const isHigh = Number(sev) >= 6;
     verdictLabel =
       brief.review_status === 'approved'
         ? 'Approved Correction'
         : isHigh
-        ? 'High-Severity Misinformation Flagged'
-        : 'Tracked Claim Analysis';
+        ? 'High-Risk Claim Flagged'
+        : 'Flagged Claim Under Review';
     verdictTone = brief.review_status === 'approved' ? 'trust' : isHigh ? 'alert' : 'warn';
 
+    const rationaleText = ensureSentence(det.rationale);
     executiveSummary =
-      `TruthLens analyzed "${brief.claim || r.claim || scope}" across its multi-agent pipeline. ` +
-      (det.rationale ? `${det.rationale} ` : '') +
-      (typeof risk === 'number' ? `Composite spread risk is ${risk.toFixed(2)} (R0 = ${r0 ?? '—'}).` : '');
+      `TruthLens reviewed "${brief.claim || r.claim || scope}". ` +
+      (rationaleText ? `${rationaleText} ` : '') +
+      (riskPct !== null ? `Estimated spread risk is ${riskPct}% (reproduction rate ${r0 ?? 'n/a'}).` : '');
 
     if (sev !== '—') keyMetrics.push({ label: 'Severity', value: `${sev} / 10` });
     if (typeof conf === 'number') keyMetrics.push({ label: 'Detection Confidence', value: `${(conf * 100).toFixed(0)}%` });
-    if (typeof risk === 'number') keyMetrics.push({ label: 'Spread Risk Score', value: risk.toFixed(3) });
-    if (r0 !== undefined && r0 !== null) keyMetrics.push({ label: 'Viral Factor (R0)', value: `${r0}x` });
+    if (typeof risk === 'number') keyMetrics.push({ label: 'Spread Risk', value: `${Math.round(risk * 100)}%` });
+    if (r0 !== undefined && r0 !== null) keyMetrics.push({ label: 'Spread Multiplier', value: `${r0}x` });
 
     pipelineStages.push(
-      { id: 'detector', label: '1. Claim Detector', detail: sev !== '—' ? `Severity ${sev}/10` : 'Evaluated', status: det.status || brief.detection_status ? 'executed' : 'skipped' },
-      { id: 'origin', label: '2. Origin Tracer', detail: `${orig.outlet_count ?? 0} outlet(s)`, status: orig.status || orig.origin_status ? 'executed' : 'skipped' },
-      { id: 'spread', label: '3. Spread Predictor', detail: typeof risk === 'number' ? `Risk ${risk.toFixed(2)}` : 'No spread data', status: spr.status || spr.spread_status ? 'executed' : 'skipped' },
-      { id: 'rag', label: '4. RAG Evidence Drafter', detail: `${nar.evidence_count ?? 0} source(s)`, status: nar.status ? 'executed' : 'skipped' },
-      { id: 'hitl', label: '5. HITL Gate', detail: `Review: ${brief.review_status || 'pending'}`, status: brief.review_status || det.status === 'review_required' ? 'executed' : 'skipped' },
+      { id: 'detector', label: '1. Claim Check', detail: sev !== '—' ? `Severity ${sev}/10` : 'Evaluated', status: det.status || brief.detection_status ? 'executed' : 'skipped' },
+      { id: 'origin', label: '2. Source Tracing', detail: `${orig.outlet_count ?? 0} outlet(s)`, status: orig.status || orig.origin_status ? 'executed' : 'skipped' },
+      { id: 'spread', label: '3. Spread Forecast', detail: riskPct !== null ? `${riskPct}% spread risk` : 'No spread data', status: spr.status || spr.spread_status ? 'executed' : 'skipped' },
+      { id: 'rag', label: '4. Evidence Check', detail: `${nar.evidence_count ?? 0} source(s)`, status: nar.status ? 'executed' : 'skipped' },
+      { id: 'hitl', label: '5. Human Review', detail: `Status: ${brief.review_status || 'pending'}`, status: brief.review_status || det.status === 'review_required' ? 'executed' : 'skipped' },
     );
 
     if (sev !== '—') {
+      const detState = String(det.status || brief.detection_status || 'tracked').replace(/_/g, ' ');
       calculationSteps.push({
         step: 1,
-        title: 'Claim Detection & Severity Gate',
-        formula: 'HITL Gate triggers if severity >= 9 AND confidence >= 0.60',
-        inputs: `Severity=${sev}/10, Confidence=${typeof conf === 'number' ? conf.toFixed(2) : '—'}`,
-        output: `detection_status = "${det.status || brief.detection_status || 'tracked'}"`,
+        title: 'Checking Claim & Risk Level',
+        formula: 'Claims rated 9 or higher out of 10 with at least 60% confidence go straight to a human reviewer.',
+        inputs: `Severity: ${sev} out of 10 · Confidence: ${typeof conf === 'number' ? `${Math.round(conf * 100)}%` : 'not reported'}`,
+        output: `Status: ${detState}`,
         simpleExplanation:
-          det.rationale ||
-          'The Claim Detector extracts a canonical English assertion, scores potential harm from 1–10, and decides whether to route straight to human review.',
+          rationaleText ||
+          'Reads the core claim, assigns a 1 to 10 public harm rating, and checks whether urgent human review is needed.',
       });
     }
 
     if (orig.status || orig.origin_status) {
       const outlets = Number(orig.outlet_count || 0);
+      const rawOrigConf = orig.confidence ?? orig.origin_confidence;
+      const origConfLabel =
+        typeof rawOrigConf === 'number' ? `${Math.round(rawOrigConf * 100)}%` : 'not established';
       calculationSteps.push({
         step: calculationSteps.length + 1,
-        title: 'Origin Provenance Graph Calculation',
-        formula: 'origin_confidence = 0.40 + (0.30 if timestamp) + min(0.30, 0.10 * (outlets - 1))',
-        inputs: `Earliest source="${orig.source || orig.earliest_source || 'unknown'}", outlets=${outlets}, first_seen="${orig.first_seen || 'unknown'}"`,
-        output: `origin_confidence = ${orig.confidence ?? orig.origin_confidence ?? '—'}`,
+        title: 'Tracing Where It Started',
+        formula: 'Combines known timestamps (up to 30% weight) with how consistently early outlets match across sources.',
+        inputs: `Earliest source: ${orig.source || orig.earliest_source || 'none found'} · Outlets matched: ${outlets} · First seen: ${orig.first_seen || 'unknown'}`,
+        output: `Origin confidence: ${origConfLabel}`,
         simpleExplanation:
-          orig.summary || orig.origin_summary ||
-          'Neo4j orders all (:Claim)-[:REPORTED_BY]->(:Source) sightings chronologically by UTC timestamp to identify the earliest recorded outlet.',
+          ensureSentence(orig.summary || orig.origin_summary) ||
+          'Sorts matching posts and news reports by time to locate where the claim appeared first.',
       });
     }
 
     if (typeof risk === 'number') {
       calculationSteps.push({
         step: calculationSteps.length + 1,
-        title: 'Deterministic 5-Factor Spread Risk & 6h Reach Projection',
-        formula: 'risk = (0.30*sev + 0.20*susp + 0.20*vel + 0.15*outlets + 0.15*conf) * (1.0 if misinfo else 0.4); R0 = 0.8 + risk*3.6 + f_vel*0.6',
-        inputs: `Current reach est=${spr.current_reach ?? spr.current_reach_est ?? '—'}, velocity=${spr.velocity_outlets_per_day ?? '—'} outlets/day`,
-        output: `risk=${risk.toFixed(3)}, R0=${r0 ?? '—'}, 6h uncontained=${spr.projected_6h_uncontained ?? '—'} vs contained=${spr.projected_6h_contained ?? '—'} (-${spr.reduction_pct ?? 0}%)`,
+        title: 'Estimating How Fast It Could Spread',
+        formula: 'Weights severity (30%), viral wording (20%), posting speed (20%), outlet count (15%), and confidence (15%).',
+        inputs: `Current reach estimate: ~${spr.current_reach ?? spr.current_reach_est ?? 0} people · Speed: ${spr.velocity_outlets_per_day ?? 0} outlets/day`,
+        output: `${riskPct}% risk · ~${spr.projected_6h_uncontained ?? 0} uncontained vs ~${spr.projected_6h_contained ?? 0} if corrected (-${spr.reduction_pct ?? 0}%)`,
         simpleExplanation:
-          'Spread Predictor combines detector severity, ingestion suspicion, sighting velocity, outlet count, and confidence using fixed transparent weights—no black-box ML guessing.',
+          'Projects likely 6-hour reach using clear, fixed weights rather than guesswork, comparing spread with and without a timely correction.',
       });
     }
 
     if (nar.status) {
+      const narLabel = String(nar.status).replace(/_/g, ' ');
       calculationSteps.push({
         step: calculationSteps.length + 1,
-        title: 'Evidence-Grounded Counter-Narrative & SHA-256 Audit Chain',
-        formula: 'Each audit event hashes (seq, claim_id, action, details, ts_iso, prev_hash) with SHA-256',
-        inputs: `Retrieved RAG docs=${nar.evidence_count ?? 0}, Chain check=${r.methodology?.audit_chain_integrity?.valid === true ? 'INTACT' : 'Checked'}`,
-        output: `narrative_status = "${nar.status}"`,
+        title: 'Checking Fact-Checks & Audit Log',
+        formula: 'Each update adds a SHA-256 fingerprint linked to the previous record so changes cannot be hidden.',
+        inputs: `Matched fact-checks: ${nar.evidence_count ?? 0} · Audit record: ${r.methodology?.audit_chain_integrity?.valid === true ? 'Verified intact' : 'Recorded'}`,
+        output: `Reply status: ${narLabel}`,
         simpleExplanation:
-          'Narrative Drafter retrieves relevant fact-checks from ChromaDB to ground the rebuttal, and every agent write is linked in a tamper-evident SHA-256 chain.',
+          'Searches the verified fact-check library for supporting evidence and records every investigation step in a tamper-evident log.',
       });
     }
 
@@ -450,38 +463,38 @@ export function buildSimplifiedReport(
 
     calculationSteps.push({
       step: 1,
-      title: 'Time-Window & Geographic Scope Filtering',
-      formula: 'Filter Neo4j claims where timestamp in [now - window, now] AND (explicit_mention OR regional_outlet_proxy)',
-      inputs: `Total stored pool=${denom}, Scope="${scope}", Window="${timePeriod}"`,
+      title: 'Filtering by Time Window & Location',
+      formula: 'Keeps claims published within the selected timeframe matching the requested place or regional feed.',
+      inputs: `Total stored claims: ${denom} · Place: ${scope} · Timeframe: ${timePeriod}`,
       output: primary.match_breakdown
-        ? `${totalClaims} matched (${primary.match_breakdown.explicit_location_or_global_matches} explicit mentions, ${primary.match_breakdown.regional_outlet_or_language_proxy_matches} regional outlet/language proxies)`
+        ? `${totalClaims} matched (${primary.match_breakdown.explicit_location_or_global_matches} direct mentions, ${primary.match_breakdown.regional_outlet_or_language_proxy_matches} regional feeds)`
         : `${totalClaims} matching claims`,
       simpleExplanation:
-        'TruthLens filters existing Neo4j claims strictly by UTC timestamp and location/outlet rules—never extrapolating local figures from national averages.',
+        'TruthLens filters saved records strictly by date and location instead of estimating local numbers from national averages.',
     });
 
     if (typeof metrics.flagged_high_critical === 'number' || metrics.severity_distribution) {
       const sd = metrics.severity_distribution || {};
       calculationSteps.push({
         step: 2,
-        title: 'Severity Distribution & Review Gate Counts',
-        formula: 'Critical >= 8, High >= 6, Medium >= 4, Low < 4; Flagged = Critical + High',
-        inputs: `Critical=${sd.critical ?? 0}, High=${sd.high ?? 0}, Medium=${sd.medium ?? 0}, Low=${sd.low ?? 0}`,
-        output: `Flagged High/Critical = ${highCrit} (${totalClaims > 0 ? Math.round((highCrit / totalClaims) * 100) : 0}% of matched)`,
+        title: 'Grouping Claims by Risk Level',
+        formula: 'Critical: 8+, High: 6 to 7, Medium: 4 to 5, Low: under 4.',
+        inputs: `Critical: ${sd.critical ?? 0} · High: ${sd.high ?? 0} · Medium: ${sd.medium ?? 0} · Low: ${sd.low ?? 0}`,
+        output: `${highCrit} high or critical (${totalClaims > 0 ? Math.round((highCrit / totalClaims) * 100) : 0}% of matches)`,
         simpleExplanation:
-          'Every claim’s 1–10 severity score from the Claim Detector is grouped into four bands to surface urgent threats.',
+          'Groups every claim from the 1 to 10 risk scale into four clear levels so urgent cases stand out.',
       });
     }
 
     if (typeof r.first_half_count === 'number' && typeof r.second_half_count === 'number') {
       calculationSteps.push({
         step: calculationSteps.length + 1,
-        title: 'Time-Bucketed Trend Direction',
-        formula: 'Compare first_half bucket sum vs second_half bucket sum across window',
-        inputs: `First half=${r.first_half_count}, Second half=${r.second_half_count}`,
-        output: `trend_direction = "${r.trend_direction}"`,
+        title: 'Comparing Early vs. Recent Volume',
+        formula: 'Compares total claims in the earlier half of the timeframe against the recent half.',
+        inputs: `Earlier half: ${r.first_half_count} · Recent half: ${r.second_half_count}`,
+        output: `Trend: ${r.trend_direction}`,
         simpleExplanation:
-          'Claims are placed into equal time buckets matching the TruthLens Dashboard chart; comparing the recent half against the earlier half determines whether volume is increasing, decreasing, or stable.',
+          'Counts claims across equal time intervals matching the dashboard chart to see whether activity is rising, falling, or steady.',
       });
     }
 
@@ -489,14 +502,14 @@ export function buildSimplifiedReport(
       const comp = r.comparison;
       calculationSteps.push({
         step: calculationSteps.length + 1,
-        title: 'Regional Comparison Calculation',
-        formula: 'delta = primary.sample_size - comparison.sample_size',
-        inputs: `${primary.region}=${primary.sample_size} vs ${comp.region}=${comp.sample_size}`,
-        output: `Difference = ${r.delta?.claim_count_diff ?? 0} claims (Comparable=${Boolean(r.comparable)})`,
+        title: 'Comparing Two Regions',
+        formula: 'Subtracts the comparison count from the primary region using the same filters.',
+        inputs: `${primary.region}: ${primary.sample_size} vs ${comp.region}: ${comp.sample_size}`,
+        output: `Difference: ${r.delta?.claim_count_diff ?? 0} claims (${r.comparable ? 'Comparable' : 'Incomplete match'})`,
         simpleExplanation:
           comp.data_available
-            ? 'Both regions use identical filtering rules and denominators for an apples-to-apples comparison.'
-            : `No matching records were found for ${comp.region} in this window, so TruthLens reports zero instead of estimating.`,
+            ? 'Applies identical date and filtering rules to both places for a fair comparison.'
+            : `No matching records were found for ${comp.region} in this timeframe, so TruthLens shows zero rather than guessing.`,
       });
     }
 
@@ -505,12 +518,12 @@ export function buildSimplifiedReport(
       const b = r.period_b.metrics?.total_claims ?? 0;
       calculationSteps.push({
         step: calculationSteps.length + 1,
-        title: 'Period-over-Period Delta',
-        formula: 'pct_change = ((period_a - period_b) / period_b) * 100',
-        inputs: `${r.period_a.window?.time_period}=${a} vs ${r.period_b.window?.time_period}=${b}`,
-        output: `Diff=${r.delta?.total_claims_diff ?? 0} (${r.delta?.total_claims_pct_change ?? 'N/A'}%)`,
+        title: 'Change Over Time',
+        formula: 'Measures the percentage difference between the current window and the previous window.',
+        inputs: `${r.period_a.window?.time_period}: ${a} vs ${r.period_b.window?.time_period}: ${b}`,
+        output: `Change: ${r.delta?.total_claims_diff ?? 0} (${r.delta?.total_claims_pct_change ?? 'N/A'}%)`,
         simpleExplanation:
-          'Compares claim volume across two back-to-back windows using identical geographic rules.',
+          'Compares claim volume across two back-to-back timeframes using the same geographic filters.',
       });
     }
 
@@ -650,6 +663,6 @@ export function buildSimplifiedReport(
     inspectionCharts,
     misinfoSources,
     limitations: Array.from(new Set(limitations)),
-    dataSource: String(r.data_source || 'Neo4j (:Claim, :Review, :AuditEvent) + ChromaDB (misinformation_knowledge)'),
+    dataSource: String(r.data_source || 'TruthLens claim records (Neo4j) and verified fact-check library (ChromaDB)'),
   };
 }

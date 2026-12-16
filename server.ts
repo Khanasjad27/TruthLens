@@ -530,11 +530,42 @@ async function startServer() {
     res.send(entry.jsonBytes);
   }
 
-  // ── Gemini Live Voice Intelligence routes (key stays server-side) ──
+  // ── Gemini Live Voice Intelligence routes (key stays server-side, login required) ──
+  const requireVoiceAuth = async (req: Request, res: Response): Promise<boolean> => {
+    try {
+      const headers: Record<string, string> = {};
+      if (req.headers.cookie) headers.cookie = req.headers.cookie;
+      if (req.headers.authorization) headers.authorization = req.headers.authorization;
+      const r = await fetch(`${BACKEND_URL}/api/auth/me`, { headers });
+      if (!r.ok) {
+        res.status(401).json({ error: 'Please sign in to access TruthLens Voice AI.' });
+        return false;
+      }
+      const data = await r.json();
+      if (!data?.user) {
+        res.status(401).json({ error: 'Please sign in to access TruthLens Voice AI.' });
+        return false;
+      }
+      return true;
+    } catch {
+      res.status(401).json({ error: 'Authentication verification failed.' });
+      return false;
+    }
+  };
+
   app.get('/api/voice/health', (req, res) => handleVoiceHealth(req, res, BACKEND_URL));
-  app.post('/api/voice/token', handleCreateVoiceToken);
-  app.post('/api/voice/tool', (req, res) => handleVoiceToolExecute(req, res, BACKEND_URL));
-  app.post('/api/voice/session/close', handleCloseVoiceSession);
+  app.post('/api/voice/token', async (req, res) => {
+    if (!(await requireVoiceAuth(req, res))) return;
+    await handleCreateVoiceToken(req, res);
+  });
+  app.post('/api/voice/tool', async (req, res) => {
+    if (!(await requireVoiceAuth(req, res))) return;
+    await handleVoiceToolExecute(req, res, BACKEND_URL);
+  });
+  app.post('/api/voice/session/close', async (req, res) => {
+    if (!(await requireVoiceAuth(req, res))) return;
+    await handleCloseVoiceSession(req, res);
+  });
 
   // ── Live Investigation Intelligence Engine routes (Journalist mode) ──
   const liveInvRateBuckets = new Map<string, number[]>();
@@ -1155,6 +1186,59 @@ async function startServer() {
     } catch (err) {
       console.error('POST /api/claims/:id/dispatch →', err);
       res.status(502).json({ error: 'Backend unavailable', detail: String(err) });
+    }
+  });
+
+  // ── User auth, admin, Google OAuth & review queue proxy (preserves cookies + OAuth 302 redirects) ──
+  app.use(['/api/auth', '/api/admin', '/api/review-queue'], async (req: Request, res: Response) => {
+    try {
+      if (req.method.toUpperCase() === 'POST' && req.originalUrl.includes('/review-queue/items/') && req.originalUrl.endsWith('/finalize')) {
+        invalidateApiReadCache();
+      }
+      const targetUrl = `${BACKEND_URL}${req.originalUrl}`;
+      const headers: Record<string, string> = {
+        'x-forwarded-host': req.get('host') || `localhost:${PORT}`,
+        'x-forwarded-proto': req.protocol || 'http',
+      };
+      if (req.headers.cookie) {
+        headers.cookie = req.headers.cookie;
+      }
+      if (req.headers.authorization) {
+        headers.authorization = req.headers.authorization;
+      }
+      const hasBody = !['GET', 'HEAD'].includes(req.method.toUpperCase());
+      if (hasBody) {
+        headers['content-type'] = 'application/json';
+      }
+      const upstream = await fetch(targetUrl, {
+        method: req.method,
+        headers,
+        body: hasBody ? JSON.stringify(req.body || {}) : undefined,
+        redirect: 'manual',
+      });
+
+      const hdrs = upstream.headers as unknown as { getSetCookie?: () => string[]; get: (k: string) => string | null };
+      const setCookies = typeof hdrs.getSetCookie === 'function' ? hdrs.getSetCookie() : [];
+      if (setCookies.length > 0) {
+        res.setHeader('Set-Cookie', setCookies);
+      } else {
+        const singleCookie = upstream.headers.get('set-cookie');
+        if (singleCookie) res.setHeader('Set-Cookie', singleCookie);
+      }
+
+      const location = upstream.headers.get('location');
+      if (location && upstream.status >= 300 && upstream.status < 400) {
+        res.status(upstream.status).redirect(location);
+        return;
+      }
+
+      const contentType = upstream.headers.get('content-type') || 'application/json';
+      res.setHeader('Content-Type', contentType);
+      const bodyText = await upstream.text();
+      res.status(upstream.status).send(bodyText);
+    } catch (err) {
+      console.error('Auth proxy error →', err);
+      res.status(502).json({ error: 'Authentication service unavailable', detail: String(err) });
     }
   });
 

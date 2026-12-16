@@ -5,21 +5,16 @@ import { useLanguage } from '../context/LanguageContext';
 import { LANGUAGES } from '../i18n/translations';
 import {
   ClaimDomain,
-  DOMAIN_LABELS,
   DOMAIN_ORDER,
-  IncidentClaim,
   MainAppPage,
 } from '../types';
-import { formatReach, severityOf, severityTone } from '../lib/ui';
 import {
   EvidenceDoc,
   EvidenceFilters,
-  EvidenceRefreshResult,
   EvidenceSourceType,
   EvidenceStore,
   NO_EVIDENCE_FILTERS,
   SOURCE_TYPE_LABEL,
-  describeRefresh,
   domainTally,
   formatWhen,
   hasActiveEvidenceFilters,
@@ -236,20 +231,14 @@ export const EvidenceReviewPage = ({
   evidenceStore,
   handleAddEvidence,
   onEvidenceChanged,
-  onRefreshClaimEvidence,
-  incidents,
   setCurrentIncidentId,
   setPage,
-  handleReviewDecision,
 }: {
   evidenceStore: EvidenceStore;
   handleAddEvidence: (text: string, extra?: { url?: string; domain?: string }) => void;
   onEvidenceChanged: () => void;
-  onRefreshClaimEvidence: (id: string) => Promise<EvidenceRefreshResult | null>;
-  incidents: IncidentClaim[];
   setCurrentIncidentId: (id: string) => void;
   setPage: (p: MainAppPage) => void;
-  handleReviewDecision: (id: string, approved: boolean) => void;
 }) => {
   const { t, td, tr } = useLanguage();
   const [filters, setFilters] = useState<EvidenceFilters>(NO_EVIDENCE_FILTERS);
@@ -259,20 +248,10 @@ export const EvidenceReviewPage = ({
   const [draft, setDraft] = useState('');
   const [draftUrl, setDraftUrl] = useState('');
   const [draftDomain, setDraftDomain] = useState<ClaimDomain | ''>('');
-  const [finding, setFinding] = useState<Record<string, string>>({});
 
   const openClaim = (id: string) => {
     setCurrentIncidentId(id);
     setPage('counter_narrative');
-  };
-
-  const findEvidence = async (id: string) => {
-    setFinding((m) => ({ ...m, [id]: 'Searching fact-checker sources…' }));
-    const result = await onRefreshClaimEvidence(id);
-    setFinding((m) => ({
-      ...m,
-      [id]: result ? describeRefresh(result) : 'Could not search for evidence (backend unavailable).',
-    }));
   };
 
   const tally = useMemo(() => domainTally(evidenceStore.documents), [evidenceStore.documents]);
@@ -299,21 +278,6 @@ export const EvidenceReviewPage = ({
   const shown = grouped.reduce((n, g) => n + g.docs.length, 0);
   const linked = evidenceStore.documents.filter((d) => d.used_by?.length).length;
   const liveCount = evidenceStore.by_source_type?.live ?? 0;
-
-  const queueByDomain = useMemo(() => {
-    const queue = incidents
-      .filter((i) => i.humanReview.status === 'pending')
-      .sort((a, b) => (b.detector?.confidence ?? 0) - (a.detector?.confidence ?? 0));
-    const m = new Map<ClaimDomain, IncidentClaim[]>();
-    for (const inc of queue) {
-      const k = (inc.category || 'other') as ClaimDomain;
-      if (!m.has(k)) m.set(k, []);
-      m.get(k)!.push(inc);
-    }
-    return DOMAIN_ORDER.filter((d) => m.has(d)).map((d) => ({ domain: d, claims: m.get(d)! }));
-  }, [incidents]);
-
-  const queueCount = queueByDomain.reduce((n, g) => n + g.claims.length, 0);
 
   return (
     <div className="space-y-8">
@@ -526,133 +490,6 @@ export const EvidenceReviewPage = ({
             </div>
           </div>
         </div>
-      </section>
-
-      {/* ── Human review queue, grouped by the same domains ── */}
-      <section>
-        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-          <h2 className="text-xs sm:text-sm tracking-widest uppercase text-amber-600 dark:text-amber-300 font-bold">
-            {tr('Human review queue')}
-          </h2>
-          <span className="text-xs font-mono-code text-[var(--text-muted)]">
-            {queueCount} {tr('awaiting a decision')}
-          </span>
-        </div>
-
-        {queueCount === 0 ? (
-          <div className="premium-card p-10 text-center text-[var(--text-muted)]">
-            {tr('No claims currently require human review.')}
-          </div>
-        ) : (
-          <div className="space-y-7">
-            {queueByDomain.map(({ domain: d, claims }) => (
-              <div key={d}>
-                <div className="flex items-center gap-2 mb-3">
-                  <h3 className="text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-300">
-                    {td(d)}
-                  </h3>
-                  <span className="text-[10px] font-mono-code text-[var(--text-muted)]">{claims.length}</span>
-                  <div className="flex-1 h-px bg-[var(--border-subtle)]" />
-                </div>
-
-                <div className="space-y-4">
-                  {claims.map((inc) => {
-                    const sev = severityOf(inc);
-                    const tone = severityTone(sev);
-                    const srcCount = inc.ragDrafter?.sources?.length ?? 0;
-                    return (
-                      <div key={inc.id} className="premium-card p-4 sm:p-5">
-                        {inc.currentStage === 'hitl_gate' && (
-                          <div className="flex items-center gap-2 text-amber-600 dark:text-amber-300 text-[10px] font-bold tracking-widest uppercase mb-2">
-                            {tr('Auto-escalated - high severity')}
-                          </div>
-                        )}
-                        <p className="text-[15px] font-semibold text-[var(--page-fg)] leading-snug">
-                          “{tr(inc.claimText)}”
-                        </p>
-                        <div className={`flex flex-wrap gap-x-4 gap-y-1.5 mt-3 text-[11px] font-semibold uppercase tracking-wider ${tone.text}`}>
-                          <span>{tr('Severity')} {tr(sev)}</span>
-                          <span>{tr('Confidence')} {inc.detector?.confidence ?? '—'}%</span>
-                          <span>{tr('Origin')} {inc.origin?.patientZero.username ?? '—'}</span>
-                          <span>{tr('Spread')} {formatReach(inc.spread?.projected6hReachUncontained)}</span>
-                          <span>{tr('Evidence')} {srcCount}</span>
-                        </div>
-
-                        {inc.detector?.reasoning && (
-                          <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-3 leading-relaxed">
-                            <span className="font-semibold text-[var(--page-fg)]">{tr('Why flagged')}: </span>
-                            {tr(inc.detector.reasoning)}
-                          </p>
-                        )}
-
-                        {inc.detector?.manipulationTechniques?.length ? (
-                          <div className="flex flex-wrap gap-1.5 mt-2.5">
-                            {inc.detector.manipulationTechniques.map((tech, i) => (
-                              <span
-                                key={i}
-                                className="text-[10px] uppercase font-mono-code px-2 py-0.5 rounded bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/35 font-medium"
-                              >
-                                {tr(tech)}
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
-
-                        <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-3 leading-relaxed">
-                          <span className="font-semibold text-[var(--page-fg)]">{tr('Counter-narrative')}: </span>
-                          {srcCount
-                            ? tr(inc.ragDrafter?.counterNarrative.fullRebuttal || '')
-                            : tr(`not generated — no ${DOMAIN_LABELS[d].toLowerCase()} evidence in the store matched this claim.`)}
-                        </p>
-
-                        <div className="flex flex-wrap gap-2 mt-4">
-                          <button
-                            type="button"
-                            onClick={() => handleReviewDecision(inc.id, true)}
-                            className="px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] cursor-pointer"
-                          >
-                            {tr('Approve')}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleReviewDecision(inc.id, false)}
-                            className="px-4 py-2 text-xs font-semibold rounded-lg bg-rose-500/12 border border-rose-500/40 text-rose-700 dark:text-rose-300 cursor-pointer"
-                          >
-                            {tr('Reject')}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openClaim(inc.id)}
-                            className="px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--page-fg)] cursor-pointer"
-                          >
-                            {tr('Open full analysis')}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => findEvidence(inc.id)}
-                            disabled={finding[inc.id]?.startsWith('Searching')}
-                            className="px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--accent-tint)] border border-[var(--accent-border)] text-[var(--accent-primary)] disabled:opacity-60 cursor-pointer"
-                          >
-                            {finding[inc.id]?.startsWith('Searching')
-                              ? tr('Searching…')
-                              : srcCount
-                                ? tr('Refresh live evidence')
-                                : tr('Find live evidence')}
-                          </button>
-                        </div>
-                        {finding[inc.id] && (
-                          <p className="text-xs text-[var(--text-muted)] mt-2" aria-live="polite">
-                            {finding[inc.id]}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </section>
     </div>
   );
