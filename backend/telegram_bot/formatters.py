@@ -104,11 +104,11 @@ def format_welcome_menu(lang: str = "en", overview: dict[str, Any] | None = None
     text = (
         "<b>👁 TruthLens</b> — <i>Misinformation Intelligence Platform</i>\n"
         "<i>Detect → Trace → Predict → Counter</i>\n\n"
-        "Access the full TruthLens portal right from Telegram:\n"
-        "• <b>Verify Claim / URL</b> — paste any claim text, forwarded post, public URL, or voice note\n"
+        "Access the full TruthLens portal right from Telegram — <i>no login required for claims, uploads, live tracking, or community review</i>:\n"
+        "• <b>Verify Claim / URL / Media</b> — paste text, forwarded post, link, voice note, photo, video, audio, PDF, DOCX, CSV, or TXT\n"
         "• <b>Dashboard &amp; Live Claims</b> — filter by severity, topic, language, status &amp; sort order\n"
-        "• <b>Origin &amp; Spread</b> — Neo4j provenance chain, R0 velocity &amp; 6h reach projection\n"
-        "• <b>Counter-Narrative &amp; Review</b> — edit drafts, review evidence, approve/reject, publish &amp; export dossier\n"
+        "• <b>Origin, Spread &amp; Live Mode</b> — Neo4j provenance, R0 projection, breaking-news SSE engine &amp; Story AI chat\n"
+        "• <b>Counter-Narrative &amp; Review Hub</b> — Full/Social/Truth-Sandwich/Advisory formats, Unclaimed News voting &amp; A4 PDF reports\n"
         "• <b>Pull Live &amp; AI Analytics</b> — ingest 11 languages, geo breakdowns, trends &amp; comparison\n\n"
         f"🌐 Output language: <b>{esc(_lang_name(lang))}</b>\n"
         f"📡 {status_line}"
@@ -121,20 +121,28 @@ def format_welcome_menu(lang: str = "en", overview: dict[str, Any] | None = None
                 {"text": "🔎 Verify Claim / URL", "callback_data": "act:check"},
             ],
             [
+                {"text": "📤 Upload Media / File", "callback_data": "act:upload"},
+                {"text": "📡 Live Investigation", "callback_data": "act:live"},
+            ],
+            [
                 {"text": "📰 Live Claims", "callback_data": "claims:p:0"},
+                {"text": "🛡 Review Queue", "callback_data": "rq:hub"},
+            ],
+            [
                 {"text": "🧾 Evidence Store", "callback_data": "ev:list:0"},
-            ],
-            [
                 {"text": "🔄 Pull Live Feeds", "callback_data": "pull:menu"},
+            ],
+            [
                 {"text": "🤖 Ask Analytics AI", "callback_data": "act:ask"},
-            ],
-            [
                 {"text": "🗺 Geo Breakdown", "callback_data": "geo:india"},
-                {"text": "📈 Trends & Compare", "callback_data": "trends:7d"},
             ],
             [
+                {"text": "📈 Trends & Compare", "callback_data": "trends:7d"},
                 {"text": f"🌐 Language ({lang.upper()})", "callback_data": "lang:menu"},
+            ],
+            [
                 {"text": "🔬 Methodology", "callback_data": "sys:meth"},
+                {"text": "🛠 Admin Hub", "callback_data": "adm:hub"},
             ],
             [
                 {"text": "ℹ️ About & Specs", "callback_data": "sys:about"},
@@ -148,25 +156,32 @@ def format_welcome_menu(lang: str = "en", overview: dict[str, Any] | None = None
 def format_help_message() -> tuple[str, dict]:
     text = (
         "<b>📖 TruthLens Bot Commands (@TruthLBot)</b>\n"
-        "<i>Full portal access inside Telegram:</i>\n\n"
-        "<b>Verification &amp; Triage</b>\n"
+        "<i>Full portal parity inside Telegram — no login needed to check, browse, upload, or investigate:</i>\n\n"
+        "<b>Verification, Media &amp; Breaking News</b>\n"
         "• <code>/check &lt;text or URL&gt;</code> — Full 4-agent LangGraph investigation\n"
         "• <code>/detect &lt;text&gt;</code> — Quick Claim Detector rubric check (no DB write)\n"
-        "• <i>Or simply paste/forward any post, link, or voice note directly!</i>\n\n"
-        "<b>Dashboard &amp; Claim Investigation</b>\n"
+        "• <code>/upload</code> — Send photo, video, audio, PDF, DOCX, DOC, CSV, TXT or JSON (≤20 MB)\n"
+        "• <code>/live &lt;clm-id or headline&gt;</code> — Live Investigation Engine + Story AI chat\n"
+        "• <i>Or paste/forward any post, link, photo, video, file, or voice note directly!</i>\n\n"
+        "<b>Dashboard, Claims &amp; Reports</b>\n"
         "• <code>/dashboard [24h|7d|30d]</code> — Live KPI overview &amp; severity counts\n"
         "• <code>/claims</code> — Paginated claims feed with Topic, Lang, Severity &amp; Sort filters\n"
         "• <code>/search &lt;keywords&gt;</code> — Search stored claims &amp; keywords\n"
-        "• <code>/claim &lt;clm-id&gt;</code> — Jump to Origin, Spread, Counter-Narrative, Audit &amp; Dossier\n\n"
-        "<b>Evidence &amp; Ingestion</b>\n"
-        "• <code>/evidence</code> — Search, filter &amp; refresh ChromaDB fact-checks\n"
-        "• <code>/addevidence &lt;statement + URL&gt;</code> — Index a new verified fact-check\n"
-        "• <code>/pull [core|auto|bn,ta]</code> &amp; <code>/pullstatus</code> — Pull live feeds across 11 languages\n\n"
+        "• <code>/claim &lt;clm-id&gt;</code> — Origin, Spread, Live, Counter Variants, Audit &amp; Reports\n"
+        "• <code>/pdf [clm-id]</code> — Download formatted A4 PDF investigation report\n\n"
+        "<b>Human Review Queue &amp; Moderation</b>\n"
+        "• <code>/queue</code> (alias <code>/unclaimed</code>, <code>/review</code>) — Review Hub &amp; Unclaimed News voting\n"
+        "• <code>/submitnews &lt;headline + optional URL&gt;</code> — Submit unclaimed news for voting\n"
+        "• <code>/approve &lt;clm-id&gt;</code> · <code>/reject &lt;clm-id&gt;</code> · <code>/publish &lt;clm-id&gt;</code>\n\n"
+        "<b>Evidence, Pull Live &amp; Admin</b>\n"
+        "• <code>/evidence</code> — Search &amp; filter by Source, Topic, Language &amp; Cited-Only\n"
+        "• <code>/addevidence &lt;statement + URL&gt;</code> — Index a verified fact-check\n"
+        "• <code>/pull [core|auto|bn,ta]</code> · <code>/pullstatus</code> · <code>/pullreport</code>\n"
+        "• <code>/admin</code> — Admin hub, unclaimed verdicts &amp; user/role counts\n\n"
         "<b>Analytics, Translation &amp; Platform</b>\n"
-        "• <code>/ask &lt;question&gt;</code> — Grounded Analytics AI Q&amp;A\n"
-        "• <code>/geo [india|maharashtra|global|...]</code> — Regional breakdown\n"
-        "• <code>/trends [24h|7d|30d]</code> &amp; <code>/compare</code> — Trend curve &amp; 7d comparison\n"
-        "• <code>/lang [code]</code> — Translate outputs across 20 languages\n"
+        "• <code>/ask &lt;question&gt;</code> — Grounded Analytics AI Q&amp;A + PDF/Methodology\n"
+        "• <code>/geo [region]</code> · <code>/trends [24h|7d|30d]</code> · <code>/compare</code>\n"
+        "• <code>/lang [code]</code> — Translate outputs across 22 languages\n"
         "• <code>/methodology</code> · <code>/about</code> · <code>/status</code> · <code>/cancel</code>"
     )
     return text, {"inline_keyboard": [[{"text": "🏠 Main Menu", "callback_data": "menu:main"}]]}
@@ -370,7 +385,8 @@ def _claim_action_keyboard(claim_id: str, active_tab: str, user_lang: str) -> di
         ],
         [
             tab_btn("ev", "Counter & Evidence"),
-            tab_btn("aud", "SHA-256 Audit"),
+            {"text": "📡 Live Mode", "callback_data": f"clm:live:{claim_id}"},
+            tab_btn("aud", "Audit"),
         ],
         [
             {"text": f"🌐 Translate ({user_lang.upper()})", "callback_data": f"clm:tr:{claim_id}"},
@@ -383,7 +399,10 @@ def _claim_action_keyboard(claim_id: str, active_tab: str, user_lang: str) -> di
             {"text": "📤 Publish", "callback_data": f"rev:pub:{claim_id}"},
         ],
         [
-            {"text": "📄 Download Dossier", "callback_data": f"clm:rep:{claim_id}"},
+            {"text": "📑 PDF Report", "callback_data": f"clm:pdf:{claim_id}"},
+            {"text": "📄 TXT Dossier", "callback_data": f"clm:rep:{claim_id}"},
+        ],
+        [
             {"text": "📰 Claims List", "callback_data": "claims:p:0"},
             {"text": "🏠 Menu", "callback_data": "menu:main"},
         ],
@@ -441,7 +460,12 @@ def format_claim_overview(
     return "\n".join(lines), _claim_action_keyboard(cid, "ov", user_lang)
 
 
-def format_claim_origin(detail: dict[str, Any], *, user_lang: str = "en") -> tuple[str, dict]:
+def format_claim_origin(
+    detail: dict[str, Any],
+    *,
+    user_lang: str = "en",
+    translated_fields: dict[str, str] | None = None,
+) -> tuple[str, dict]:
     if not detail.get("data_available"):
         return f"⚠️ {esc(detail.get('error', 'Claim not found.'))}", {
             "inline_keyboard": [[{"text": "🏠 Menu", "callback_data": "menu:main"}]]
@@ -452,6 +476,7 @@ def format_claim_origin(detail: dict[str, Any], *, user_lang: str = "en") -> tup
     cid = str(brief.get("id") or "")
     timeline = orig.get("timeline") or []
     aliases = orig.get("aliases") or []
+    summary = (translated_fields or {}).get("origin_summary") or orig.get("summary") or ""
 
     lines = [
         f"<b>🕸 Origin Tracing · <code>{esc(cid)}</code></b>",
@@ -463,8 +488,10 @@ def format_claim_origin(detail: dict[str, Any], *, user_lang: str = "en") -> tup
         f"• <b>Origin Confidence:</b> {_fmt_pct(orig.get('confidence'), scale_100=True)}",
     ]
 
-    if orig.get("summary"):
-        lines.append(f"\n<b>Provenance Assessment:</b>\n{esc(orig['summary'])}")
+    if summary:
+        lines.append(f"\n<b>Provenance Assessment:</b>\n{esc(summary)}")
+        if translated_fields and translated_fields.get("origin_summary"):
+            lines.append(f"<i>(Machine translation into {_lang_name(user_lang)})</i>")
 
     if timeline:
         lines.append("\n<b>Sightings Timeline:</b>")
@@ -524,6 +551,7 @@ def format_claim_narrative(
     *,
     user_lang: str = "en",
     translated_fields: dict[str, str] | None = None,
+    mode: str = "full",
 ) -> tuple[str, dict]:
     if not detail.get("data_available"):
         return f"⚠️ {esc(detail.get('error', 'Claim not found.'))}", {
@@ -536,6 +564,8 @@ def format_claim_narrative(
     status = nar.get("status") or "no_evidence"
     evidence = nar.get("evidence") or []
     rebuttal = (translated_fields or {}).get("rebuttal") or nar.get("text") or ""
+    claim_txt = (translated_fields or {}).get("claim") or str(brief.get("claim") or "")
+    cur_mode = mode if mode in ("full", "social", "sandwich", "advisory") else "full"
 
     header = (
         "✅ <b>Evidence-Grounded Counter-Narrative</b>"
@@ -546,12 +576,31 @@ def format_claim_narrative(
     lines = [
         f"<b>🛡 Counter Narrative · <code>{esc(cid)}</code></b>",
         f"“{esc(str(brief.get('claim') or '')[:140])}”",
-        f"Review Decision: <b>{esc(brief.get('review_status', 'pending'))}</b>",
+        f"Review Decision: <b>{esc(brief.get('review_status', 'pending'))}</b> · Format: <b>{esc(cur_mode.title())}</b>",
         "",
         header,
     ]
     if status == "drafted" and evidence:
-        lines.append(f"\n{esc(rebuttal)}")
+        if cur_mode == "social":
+            short = (rebuttal[:237] + "…") if len(rebuttal) > 240 else rebuttal
+            lines.append(f"\n<b>Social Reply (≤240 chars):</b>\n{esc(short)}")
+        elif cur_mode == "sandwich":
+            first_sent = (rebuttal.split(". ")[0].strip().rstrip(".") + ".") if rebuttal else ""
+            lines.append(
+                "\n<b>Truth Sandwich:</b>\n"
+                f"1. <b>Verified Fact:</b> {esc(rebuttal)}\n"
+                f"2. <b>Myth Under Review:</b> “{esc(claim_txt)}”\n"
+                f"3. <b>Reinforcing Fact:</b> {esc(first_sent)}"
+            )
+        elif cur_mode == "advisory":
+            lines.append(
+                f"\n<b>Press / Moderation Advisory:</b>\n"
+                f"CLAIM: {esc(claim_txt)}\n"
+                f"CONTEXT: {esc(rebuttal)}\n"
+                "<i>Action: Interstitial warning recommended. Release logs locally only.</i>"
+            )
+        else:
+            lines.append(f"\n{esc(rebuttal)}")
         if translated_fields:
             lines.append(f"\n<i>(Machine translation into {_lang_name(user_lang)})</i>")
     else:
@@ -572,7 +621,15 @@ def format_claim_narrative(
             link_tag = f' — <a href="{esc(url)}">Source</a>' if url else ""
             lines.append(f"{i}. <b>{esc(pub)}</b> ({esc(stype)}){link_tag}\n   <i>{esc(excerpt)}</i>")
 
-    return "\n".join(lines), _claim_action_keyboard(cid, "ev", user_lang)
+    base_kb = _claim_action_keyboard(cid, "ev", user_lang)
+    mode_row = [
+        {"text": "• Full" if cur_mode == "full" else "Full", "callback_data": f"nm:full:{cid}"},
+        {"text": "• Social" if cur_mode == "social" else "Social", "callback_data": f"nm:social:{cid}"},
+        {"text": "• Sandwich" if cur_mode == "sandwich" else "Sandwich", "callback_data": f"nm:sandwich:{cid}"},
+        {"text": "• Advisory" if cur_mode == "advisory" else "Advisory", "callback_data": f"nm:advisory:{cid}"},
+    ]
+    kb = {"inline_keyboard": [mode_row, *base_kb["inline_keyboard"]]}
+    return "\n".join(lines), kb
 
 
 def format_claim_audit(detail: dict[str, Any], *, user_lang: str = "en") -> tuple[str, dict]:
@@ -659,6 +716,16 @@ def build_claim_dossier_text(detail: dict[str, Any]) -> str:
             "-" * 64,
             str(nar.get("text") or "No supporting evidence retrieved."),
             "",
+            "SOCIAL REPLY (<=240 CHARS)",
+            "-" * 64,
+            (str(nar.get("text") or "")[:237] + "...") if len(str(nar.get("text") or "")) > 240 else (str(nar.get("text") or "") or "None."),
+            "",
+            "TRUTH SANDWICH",
+            "-" * 64,
+            f"Verified Fact    : {nar.get('text') or 'None.'}",
+            f"Myth Under Review: {brief.get('claim', '')}",
+            f"Reinforcing Fact : {(str(nar.get('text') or '').split('. ')[0].strip().rstrip('.') + '.') if nar.get('text') else 'None.'}",
+            "",
             f"EVIDENCE ({len(evidence)})",
             "-" * 64,
             *(
@@ -687,13 +754,25 @@ def format_evidence_list(
     per_page: int,
     source_filter: str,
     domain_filter: str = "",
+    language_filter: str = "",
+    only_used: bool = False,
     search_query: str = "",
 ) -> tuple[str, dict]:
     total_pages = max(1, (len(docs) + per_page - 1) // per_page)
     safe_page = max(0, min(page, total_pages - 1))
     page_items = docs[safe_page * per_page : (safe_page + 1) * per_page]
 
-    filter_parts = [p for p in (source_filter, DOMAIN_LABELS.get(domain_filter, domain_filter), f"q={search_query}" if search_query else "") if p]
+    filter_parts = [
+        p
+        for p in (
+            source_filter,
+            DOMAIN_LABELS.get(domain_filter, domain_filter),
+            f"lang={language_filter.upper()}" if language_filter else "",
+            "cited-only" if only_used else "",
+            f"q={search_query}" if search_query else "",
+        )
+        if p
+    ]
     filter_desc = ", ".join(filter_parts) if filter_parts else "all"
 
     lines = [
@@ -730,12 +809,17 @@ def format_evidence_list(
         [
             {"text": "🔍 Search", "callback_data": "ev:search"},
             {"text": "🏷 Topic", "callback_data": "ev:dommenu"},
-            {"text": "✖ Clear", "callback_data": "ev:clear"},
+            {"text": "🌐 Lang", "callback_data": "ev:langmenu"},
+            {"text": "• Cited" if only_used else "Cited Only", "callback_data": "ev:used"},
         ],
         [
             {"text": "➕ Index Fact-Check", "callback_data": "ev:add"},
-            {"text": "🔄 Refresh Unresolved", "callback_data": "ev:ref"},
-            {"text": "📡 Refresh Status", "callback_data": "ev:refst"},
+            {"text": "✖ Clear Filters", "callback_data": "ev:clear"},
+        ],
+        [
+            {"text": "🔄 Unresolved", "callback_data": "ev:ref"},
+            {"text": "♻ Refresh All", "callback_data": "ev:refall"},
+            {"text": "📡 Status", "callback_data": "ev:refst"},
         ],
     ]
     nav: list[dict[str, str]] = []
@@ -747,6 +831,20 @@ def format_evidence_list(
     rows.append(nav)
 
     return "\n".join(lines), {"inline_keyboard": rows}
+
+
+def format_evidence_lang_picker(current_lang: str) -> tuple[str, dict]:
+    cur = "All Languages" if not current_lang else _lang_name(current_lang)
+    text = f"<b>🌐 Filter Evidence Corpus by Language</b>\nCurrent: <b>{esc(cur)}</b>"
+    rows: list[list[dict[str, str]]] = [[{"text": "All Languages", "callback_data": "ev:lang:all"}]]
+    btns = [
+        {"text": f"{'• ' if code == current_lang else ''}{code.upper()}", "callback_data": f"ev:lang:{code}"}
+        for code in PULL_ORDER
+    ]
+    for i in range(0, len(btns), 4):
+        rows.append(btns[i : i + 4])
+    rows.append([{"text": "◀ Back to Evidence", "callback_data": "ev:list:0"}])
+    return text, {"inline_keyboard": rows}
 
 
 def format_evidence_domain_picker(current_domain: str) -> tuple[str, dict]:
@@ -1046,3 +1144,392 @@ def format_sources_and_status(sys_info: dict[str, Any]) -> tuple[str, dict]:
             [{"text": "🏠 Menu", "callback_data": "menu:main"}],
         ]
     }
+
+
+# ---------------------------------------------------------------- Media Upload Verification
+
+def format_media_verification_result(out: dict[str, Any], *, user_lang: str = "en") -> tuple[str, dict]:
+    if not out.get("ok"):
+        return f"⚠️ {esc(out.get('error', 'Media verification failed.'))}", {
+            "inline_keyboard": [[{"text": "🏠 Menu", "callback_data": "menu:main"}]]
+        }
+    ex = out.get("extraction") or {}
+    auth = str(ex.get("authenticity_status") or "uncertain")
+    auth_badge = {
+        "authentic": "🟢 Authentic / No Synthetic Cues",
+        "ai_generated_or_manipulated": "🚨 AI-Generated or Manipulated Cues",
+    }.get(auth, "🟡 Authenticity Uncertain")
+    kind = str(ex.get("input_kind") or "media").upper()
+    fname = str(ex.get("filename") or "uploaded file")
+    method = str(ex.get("extraction_method") or "extractor")
+    summary = str(ex.get("visual_and_audio_summary") or "").strip()
+    extracted_txt = str(ex.get("extracted_text") or "").strip()
+    indicators = ex.get("ai_indicators") or []
+
+    lines = [
+        f"<b>📤 Media / File Verification · {esc(kind)}</b>",
+        f"• <b>File:</b> <code>{esc(fname[:60])}</code> ({esc(method)})",
+        f"• <b>Forensic Check:</b> {auth_badge}",
+    ]
+    if indicators:
+        lines.append("• <b>Indicators:</b> " + esc("; ".join(str(x) for x in indicators[:4])))
+    if summary:
+        lines.append(f"\n<b>Extracted Context:</b>\n{esc(summary[:400])}")
+    if extracted_txt:
+        lines.append(f"\n<b>Extracted Text (snippet):</b>\n<i>{esc(extracted_txt[:420])}</i>")
+
+    if out.get("dropped"):
+        lines.extend([
+            "",
+            "<b>✅ Verdict: Factual / Benign (Dropped at Claim Detector)</b>",
+            f"<b>Tested:</b> “{esc(out.get('claim_tested', ''))}”",
+            f"<b>Severity:</b> {out.get('severity', 1)}/10 · <b>Confidence:</b> {_fmt_pct(out.get('confidence'), scale_100=True)}",
+            f"<b>Reason:</b> {esc(out.get('drop_reason') or out.get('rationale') or 'No actionable misinformation claim found.')}",
+        ])
+        return "\n".join(lines), {
+            "inline_keyboard": [
+                [{"text": "📤 Upload Another", "callback_data": "act:upload"}, {"text": "🏠 Menu", "callback_data": "menu:main"}]
+            ]
+        }
+
+    cid = str(out.get("claim_id") or "")
+    lines.extend([
+        "",
+        f"<b>🚩 Verdict:</b> <code>{esc(out.get('verdict', 'misinformation_flagged'))}</code> · ID: <code>{esc(cid)}</code>",
+        "Tap below to inspect full 4-agent results, Live Mode, or export PDF:",
+    ])
+    return "\n".join(lines), _claim_action_keyboard(cid, "ov", user_lang)
+
+
+# ---------------------------------------------------------------- Live Investigation Engine
+
+def format_live_investigation(session: dict[str, Any], tab: str = "ov") -> tuple[str, dict]:
+    sid = str(session.get("session_id") or "")
+    cid = str(session.get("claim_id") or "")
+    headline = str(session.get("headline") or "")[:160]
+    status = str(session.get("status") or "idle")
+    monitoring = bool(session.get("monitoring_enabled", True))
+    formal = session.get("formal_status") or {}
+    buckets = session.get("evidence_buckets") or {}
+    findings = session.get("findings") or []
+    timeline = session.get("timeline") or []
+
+    off = buckets.get("officially_confirmed") or []
+    sup = buckets.get("supporting") or []
+    con = buckets.get("contradicting") or []
+    soc = buckets.get("unverified_social") or []
+    gaps = buckets.get("missing_information") or []
+
+    mon_badge = "🟢 Monitoring ON" if monitoring else "⏸ Monitoring PAUSED"
+    formal_txt = "Completed" if formal.get("completed") else "Preliminary (formal pending)"
+
+    lines = [
+        f"<b>📡 Live Investigation · <code>{esc(sid)}</code></b>",
+        f"“{esc(headline)}”",
+        f"Status: <code>{esc(status)}</code> · {mon_badge} · Formal: <i>{esc(formal_txt)}</i>",
+        f"<i>Official: {len(off)} · Supporting: {len(sup)} · Contradicting: {len(con)} · Social: {len(soc)}</i>",
+        "",
+    ]
+
+    if tab == "src":
+        lines.append(f"<b>Retrieved Live Sources ({len(findings)}):</b>")
+        if not findings:
+            lines.append("<i>No live matching sources yet. Tap Refresh to poll feeds again.</i>")
+        else:
+            for i, f in enumerate(findings[:8], 1):
+                pub = f.get("publisher") or "Source"
+                fhead = str(f.get("headline") or "")[:110]
+                vcls = f.get("verification_classification") or f.get("source_category") or "news"
+                syn = " [syndicated]" if f.get("is_syndicated") else ""
+                url = _safe_http_url(str(f.get("url") or ""))
+                lnk = f' · <a href="{esc(url)}">open</a>' if url else ""
+                lines.append(f"{i}. <b>{esc(pub)}</b> [{esc(vcls)}{syn}]{lnk}\n   {esc(fhead)}")
+    elif tab == "tl":
+        lines.append("<b>Live Investigation Timeline:</b>")
+        if not timeline:
+            lines.append("<i>No timeline events recorded yet.</i>")
+        else:
+            for ev in timeline[-10:]:
+                ts = str(ev.get("created_at") or ev.get("timestamp") or "")[:19]
+                title = ev.get("title") or ev.get("event_type") or ""
+                det = str(ev.get("detail") or "")[:110]
+                lines.append(f"• <code>{esc(ts)}</code> <b>{esc(title)}</b>\n  {esc(det)}")
+    else:
+        lines.append("<b>Evidence Buckets Summary:</b>")
+        if off:
+            lines.append(f"• <b>Officially Confirmed ({len(off)}):</b> {esc(str(off[0].get('publisher', '')))} — {esc(str(off[0].get('headline', ''))[:100])}")
+        else:
+            lines.append("• <b>Officially Confirmed:</b> <i>None found yet</i>")
+        if sup:
+            lines.append(f"• <b>Supporting Reports ({len(sup)}):</b> {esc(str(sup[0].get('publisher', '')))} — {esc(str(sup[0].get('headline', ''))[:100])}")
+        if con:
+            lines.append(f"• <b>Contradicting / Fact-Checks ({len(con)}):</b> {esc(str(con[0].get('publisher', '')))} — {esc(str(con[0].get('headline', ''))[:100])}")
+        if soc:
+            lines.append(f"• <b>Unverified Social/Video ({len(soc)}):</b> {esc(str(soc[0].get('publisher', '')))} — {esc(str(soc[0].get('headline', ''))[:100])}")
+        if gaps:
+            lines.append("\n<b>Missing Information / Gaps:</b>")
+            for g in gaps[:4]:
+                lines.append(f"• {esc(g)}")
+
+    rows: list[list[dict[str, str]]] = [
+        [
+            {"text": "• Buckets" if tab == "ov" else "Buckets", "callback_data": f"li:ov:{sid}"},
+            {"text": "• Sources" if tab == "src" else "Sources", "callback_data": f"li:src:{sid}"},
+            {"text": "• Timeline" if tab == "tl" else "Timeline", "callback_data": f"li:tl:{sid}"},
+        ],
+        [
+            {"text": "🔄 Refresh", "callback_data": f"li:ref:{sid}"},
+            {"text": "⏸ Pause" if monitoring else "▶ Resume", "callback_data": f"li:tog:{sid}"},
+            {"text": "💬 Ask Story AI", "callback_data": f"li:ask:{sid}"},
+        ],
+    ]
+    nav_row: list[dict[str, str]] = []
+    if cid:
+        nav_row.append({"text": "◀ Back to Claim", "callback_data": f"clm:ov:{cid}"})
+    nav_row.append({"text": "🏠 Menu", "callback_data": "menu:main"})
+    rows.append(nav_row)
+    return "\n".join(lines), {"inline_keyboard": rows}
+
+
+def format_live_chat_reply(msg: dict[str, Any], session_id: str) -> tuple[str, dict]:
+    content = str(msg.get("content") or "").strip()
+    citations = msg.get("citations") or []
+    lines = [
+        f"<b>💬 Story AI · <code>{esc(session_id)}</code></b>",
+        "",
+        esc(content[:3000]),
+    ]
+    if citations:
+        lines.append("\n<b>Sources referenced:</b>")
+        for c in citations[:5]:
+            url = _safe_http_url(str(c.get("url") or ""))
+            lbl = esc(str(c.get("label") or url)[:85])
+            if url:
+                lines.append(f'• <a href="{esc(url)}">{lbl}</a>')
+    return "\n".join(lines), {
+        "inline_keyboard": [
+            [
+                {"text": "💬 Follow-up", "callback_data": f"li:ask:{session_id}"},
+                {"text": "📡 Live View", "callback_data": f"li:ov:{session_id}"},
+            ],
+            [{"text": "🏠 Menu", "callback_data": "menu:main"}],
+        ]
+    }
+
+
+# ---------------------------------------------------------------- Human Review Hub & Unclaimed News Desk
+
+def format_review_hub(pipeline_pending: int, queue_counts: dict[str, int]) -> tuple[str, dict]:
+    text = (
+        "<b>🛡 Human Review Hub</b>\n"
+        "<i>Open in Telegram — no website login required to inspect, submit, vote, or add evidence.</i>\n\n"
+        f"• <b>Live Unclaimed News:</b> {_fmt_num(queue_counts.get('all', 0))} items "
+        f"({_fmt_num(queue_counts.get('unclaimed', 0))} open · "
+        f"{_fmt_num(queue_counts.get('marked_claim', 0))} marked claim · "
+        f"{_fmt_num(queue_counts.get('marked_authentic', 0))} authentic)\n"
+        f"• <b>Pipeline Review Queue:</b> {_fmt_num(pipeline_pending)} claims awaiting decision"
+    )
+    kb = {
+        "inline_keyboard": [
+            [
+                {"text": f"🗳 Unclaimed News ({queue_counts.get('unclaimed', 0)})", "callback_data": "rq:list:0"},
+                {"text": f"⏳ Pipeline Pending ({pipeline_pending})", "callback_data": "rq:pipe"},
+            ],
+            [
+                {"text": "➕ Submit Unclaimed News", "callback_data": "rq:add"},
+                {"text": "🔄 Sync Live Feeds", "callback_data": "rq:sync"},
+            ],
+            [{"text": "🏠 Menu", "callback_data": "menu:main"}],
+        ]
+    }
+    return text, kb
+
+
+def format_queue_list(
+    items: list[dict[str, Any]],
+    *,
+    counts: dict[str, int],
+    status_filter: str,
+    search_query: str,
+    page: int,
+    per_page: int = 5,
+) -> tuple[str, dict]:
+    total_pages = max(1, (len(items) + per_page - 1) // per_page)
+    safe_page = max(0, min(page, total_pages - 1))
+    page_items = items[safe_page * per_page : (safe_page + 1) * per_page]
+    filt_label = f"{status_filter}" + (f", q={search_query}" if search_query else "")
+
+    lines = [
+        f"<b>🗳 Unclaimed News Voting Desk</b> · <b>{len(items)}</b> matching (total: {counts.get('all', len(items))})",
+        f"<i>Filter: {esc(filt_label)} · Page {safe_page + 1}/{total_pages}</i>",
+        "",
+    ]
+    if not page_items:
+        lines.append("<i>No unclaimed news items match. Tap Sync Live or Submit News to add one.</i>")
+    else:
+        for i, it in enumerate(page_items, 1 + safe_page * per_page):
+            st = str(it.get("status") or "unclaimed")
+            badge = {"marked_claim": "🚩 CLAIM", "marked_authentic": "✅ AUTHENTIC"}.get(st, "⏳ OPEN")
+            vc = it.get("vote_counts") or {}
+            lines.append(
+                f"{i}. {badge} · <b>{esc(str(it.get('headline') or '')[:115])}</b>\n"
+                f"   <i>{esc(it.get('topic') or 'General')} · Votes: C={vc.get('claim', 0)} A={vc.get('authentic', 0)} R={vc.get('needs_review', 0)} · Ev={it.get('evidence_count', 0)}</i>"
+            )
+
+    rows: list[list[dict[str, str]]] = []
+    open_btns = [
+        {"text": f"#{1 + safe_page * per_page + idx} Inspect", "callback_data": f"rq:open:{it.get('id')}"}
+        for idx, it in enumerate(page_items)
+        if it.get("id")
+    ]
+    for i in range(0, len(open_btns), 2):
+        rows.append(open_btns[i : i + 2])
+
+    rows.append([
+        {"text": "• All" if status_filter == "all" else "All", "callback_data": "rq:flt:all"},
+        {"text": "• Open" if status_filter == "unclaimed" else "Open", "callback_data": "rq:flt:unclaimed"},
+        {"text": "• Claim" if status_filter == "marked_claim" else "Claim", "callback_data": "rq:flt:marked_claim"},
+        {"text": "• Auth" if status_filter == "marked_authentic" else "Auth", "callback_data": "rq:flt:marked_authentic"},
+    ])
+    rows.append([
+        {"text": "➕ Submit", "callback_data": "rq:add"},
+        {"text": "🔍 Search", "callback_data": "rq:srch"},
+        {"text": "🔄 Sync Live", "callback_data": "rq:sync"},
+        {"text": "✖ Clear", "callback_data": "rq:clr"},
+    ])
+    nav: list[dict[str, str]] = []
+    if safe_page > 0:
+        nav.append({"text": "◀ Prev", "callback_data": f"rq:list:{safe_page - 1}"})
+    if safe_page + 1 < total_pages:
+        nav.append({"text": "Next ▶", "callback_data": f"rq:list:{safe_page + 1}"})
+    nav.append({"text": "🛡 Hub", "callback_data": "rq:hub"})
+    nav.append({"text": "🏠 Menu", "callback_data": "menu:main"})
+    rows.append(nav)
+    return "\n".join(lines), {"inline_keyboard": rows}
+
+
+def format_queue_item(item: dict[str, Any]) -> tuple[str, dict]:
+    nid = str(item.get("id") or "")
+    st = str(item.get("status") or "unclaimed")
+    badge = {"marked_claim": "🚩 Admin Marked: CLAIM", "marked_authentic": "✅ Admin Marked: AUTHENTIC"}.get(st, "⏳ Live Unclaimed")
+    vc = item.get("vote_counts") or {}
+    my_vote = str(item.get("viewer_vote") or "")
+    url = _safe_http_url(str(item.get("url") or ""))
+    evs = item.get("evidences") or []
+    report = item.get("admin_report")
+
+    lines = [
+        f"<b>🗳 Review Item · <code>{esc(nid)}</code></b>",
+        f"<b>{badge}</b> · Topic: <b>{esc(item.get('topic') or 'General')}</b>",
+        f"Source: <b>{esc(item.get('source') or 'Desk')}</b>" + (f' · <a href="{esc(url)}">Open link</a>' if url else ""),
+        "",
+        f"“{esc(str(item.get('headline') or ''))}”",
+        "",
+        f"<b>Votes ({vc.get('total', 0)}):</b> 🚩 Claim: <b>{vc.get('claim', 0)}</b> · ✅ Authentic: <b>{vc.get('authentic', 0)}</b> · 🤔 Needs Check: <b>{vc.get('needs_review', 0)}</b>"
+        + (f"\n<i>Your vote: {esc(my_vote)}</i>" if my_vote else ""),
+    ]
+
+    if evs:
+        lines.append(f"\n<b>Submitted Evidence ({len(evs)}):</b>")
+        for i, ev in enumerate(evs[:5], 1):
+            ev_url = _safe_http_url(str(ev.get("source_url") or ""))
+            lnk = f' (<a href="{esc(ev_url)}">src</a>)' if ev_url else ""
+            lines.append(
+                f"{i}. <b>{esc(ev.get('author_name') or 'Contributor')}</b> [{esc(ev.get('stance') or 'context')}]{lnk}\n"
+                f"   <i>{esc(str(ev.get('summary') or '')[:180])}</i>"
+            )
+    if report:
+        lines.append(f"\n<b>📋 Admin Official Report:</b>\n<b>{esc(report.get('title') or '')}</b>\n{esc(str(report.get('summary') or '')[:260])}")
+
+    rows = [
+        [
+            {"text": f"{'• ' if my_vote == 'claim' else ''}🚩 Claim", "callback_data": f"rq:vc:{nid}"},
+            {"text": f"{'• ' if my_vote == 'authentic' else ''}✅ Authentic", "callback_data": f"rq:va:{nid}"},
+            {"text": f"{'• ' if my_vote == 'needs_review' else ''}🤔 Check", "callback_data": f"rq:vn:{nid}"},
+        ],
+        [
+            {"text": "📎 Add Evidence", "callback_data": f"rq:ev:{nid}"},
+        ],
+        [
+            {"text": "📝 Draft Claim (Admin)", "callback_data": f"adm:dc:{nid}"},
+            {"text": "📝 Draft Auth (Admin)", "callback_data": f"adm:da:{nid}"},
+        ],
+        [
+            {"text": "◀ Queue List", "callback_data": "rq:list:0"},
+            {"text": "🏠 Menu", "callback_data": "menu:main"},
+        ],
+    ]
+    return "\n".join(lines), {"inline_keyboard": rows}
+
+
+def format_queue_stance_picker(news_id: str) -> tuple[str, dict]:
+    text = (
+        "<b>📎 Choose Evidence Stance</b>\n"
+        "Select how your finding relates to this unclaimed news item, then send your evidence summary (optionally with an https:// URL):"
+    )
+    kb = {
+        "inline_keyboard": [
+            [{"text": "🚩 Supports Misinformation Claim", "callback_data": f"rq:st:sc:{news_id}"}],
+            [{"text": "✅ Supports Authenticity", "callback_data": f"rq:st:sa:{news_id}"}],
+            [{"text": "ℹ️ Neutral Context / Field Check", "callback_data": f"rq:st:cx:{news_id}"}],
+            [{"text": "◀ Back to Item", "callback_data": f"rq:open:{news_id}"}],
+        ]
+    }
+    return text, kb
+
+
+# ---------------------------------------------------------------- Admin Hub
+
+def format_admin_hub(overview: dict[str, Any]) -> tuple[str, dict]:
+    users_line = (
+        f"{_fmt_num(overview['users_total'])} users · {_fmt_num(overview.get('roles_total', 0))} roles · "
+        f"{_fmt_num(overview.get('journalists_pending', 0))} journalists pending verification"
+        if overview.get("users_total") is not None
+        else "User/Role directory unavailable right now"
+    )
+    text = (
+        "<b>🛠 TruthLens Admin Hub</b>\n"
+        f"• <b>Database:</b> {'🟢 Reachable' if overview.get('db_ok') else '🔴 Unreachable'}\n"
+        f"• <b>Pipeline Claims:</b> {_fmt_num(overview.get('pipeline_pending', 0))} pending / {_fmt_num(overview.get('pipeline_total', 0))} total\n"
+        f"• <b>Unclaimed News Desk:</b> {_fmt_num(overview.get('queue_unclaimed', 0))} open / {_fmt_num(overview.get('queue_total', 0))} total\n"
+        f"• <b>RBAC Directory:</b> {esc(users_line)}\n\n"
+        "<i>Note: User role/ID-card editing remains in the web Admin Console (/admin) for security. "
+        "News verdicts, bulk pulls, and evidence refreshes run directly here.</i>"
+    )
+    kb = {
+        "inline_keyboard": [
+            [
+                {"text": "⏳ Pipeline Pending", "callback_data": "rq:pipe"},
+                {"text": "🗳 Unclaimed Queue", "callback_data": "rq:list:0"},
+            ],
+            [
+                {"text": "🔄 Pull Live Menu", "callback_data": "pull:menu"},
+                {"text": "📋 Pull Report", "callback_data": "pull:report"},
+            ],
+            [
+                {"text": "♻ Refresh All Evidence", "callback_data": "ev:refall"},
+                {"text": "⚡ System Status", "callback_data": "sys:src"},
+            ],
+            [{"text": "🏠 Menu", "callback_data": "menu:main"}],
+        ]
+    }
+    return text, kb
+
+
+def format_admin_draft_preview(draft: dict[str, Any]) -> tuple[str, dict]:
+    nid = str(draft.get("news_id") or "")
+    verdict = str(draft.get("verdict") or "marked_claim")
+    text = (
+        f"<b>📋 Admin Verdict Draft · <code>{esc(nid)}</code></b>\n"
+        f"Proposed Verdict: <b>{esc(verdict)}</b>\n\n"
+        f"<b>{esc(draft.get('report_title') or '')}</b>\n"
+        f"<i>{esc(draft.get('report_summary') or '')}</i>\n\n"
+        f"{esc(str(draft.get('report_body') or '')[:1800])}"
+    )
+    kb = {
+        "inline_keyboard": [
+            [{"text": "🚀 Confirm & Publish Verdict", "callback_data": f"adm:pub:{nid}"}],
+            [{"text": "◀ Cancel / Back to Item", "callback_data": f"rq:open:{nid}"}],
+        ]
+    }
+    return text, kb

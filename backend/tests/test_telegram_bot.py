@@ -141,8 +141,8 @@ class FakeTelegramClient:
         self.callbacks.append({"id": callback_query_id, "text": text, "show_alert": show_alert})
         return {"ok": True}
 
-    def send_document(self, chat_id, filename, content, *, caption=""):
-        self.docs.append({"chat_id": chat_id, "filename": filename, "content": content, "caption": caption})
+    def send_document(self, chat_id, filename, content, *, caption="", mime_type="text/plain"):
+        self.docs.append({"chat_id": chat_id, "filename": filename, "content": content, "caption": caption, "mime_type": mime_type})
         return {"ok": True}
 
     def download_file(self, file_id):
@@ -443,6 +443,185 @@ class TestTelegramHandlers(unittest.TestCase):
             handlers.handle_update(self.client, {"callback_query": {"id": "e5", "data": "ev:clear", "message": {"message_id": 40, "chat": {"id": 42}}}})
             self.assertEqual(get_session(42).ev_domain, "")
             self.assertEqual(get_session(42).ev_search, "")
+
+    def test_media_upload_verification_and_ai_authenticity(self):
+        out = {
+            "ok": True,
+            "dropped": False,
+            "verdict": "review_required",
+            "claim_id": "clm-1234567890",
+            "extraction": {
+                "input_kind": "image",
+                "filename": "viral.jpg",
+                "extraction_method": "gemini_multimodal",
+                "authenticity_status": "ai_generated_or_manipulated",
+                "ai_indicators": ["warped text", "inconsistent shadows"],
+                "visual_and_audio_summary": "Screenshot showing fake medical alert.",
+                "extracted_text": "Drink bleach to cure flu",
+            },
+            "detail": SAMPLE_DETAIL,
+        }
+        with mock.patch.object(svc, "verify_uploaded_media", return_value=out) as mocked_media:
+            handlers.handle_update(
+                self.client,
+                {
+                    "message": {
+                        "message_id": 50,
+                        "chat": {"id": 42},
+                        "photo": [{"file_id": "small"}, {"file_id": "large"}],
+                        "caption": "Is this real?",
+                    }
+                },
+            )
+            mocked_media.assert_called_once()
+            sent = self.client.sent[-1]["text"]
+            self.assertIn("AI-Generated or Manipulated", sent)
+            self.assertIn("warped text", sent)
+            self.assertIn("clm-1234567890", sent)
+            for cb in _all_callback_datas(self.client.sent[-1]["reply_markup"]):
+                self.assertLessEqual(len(cb.encode("utf-8")), 64)
+
+    def test_live_investigation_tabs_toggle_and_story_chat(self):
+        sess_obj = {
+            "session_id": "inv-1234567890",
+            "claim_id": "clm-1234567890",
+            "headline": "Breaking report on Pune water <alert>",
+            "status": "monitoring",
+            "monitoring_enabled": True,
+            "formal_status": {"completed": False},
+            "evidence_buckets": {
+                "officially_confirmed": [{"publisher": "PIB", "headline": "Official clarification issued"}],
+                "supporting": [],
+                "contradicting": [{"publisher": "Factly", "headline": "Old photo recycled"}],
+                "unverified_social": [],
+                "missing_information": ["Awaiting municipal statement"],
+            },
+            "findings": [
+                {"publisher": "PIB", "headline": "Official clarification", "verification_classification": "official", "url": "https://pib.gov.in/1"}
+            ],
+            "timeline": [{"created_at": "2026-12-18T05:00:00Z", "title": "Investigation started", "detail": "Initial query"}],
+        }
+        with mock.patch.object(svc, "start_or_get_live_investigation", return_value={"ok": True, "session": sess_obj}), \
+             mock.patch.object(svc, "get_live_session", return_value={"ok": True, "session": sess_obj}), \
+             mock.patch.object(svc, "toggle_live_monitoring", return_value={"ok": True, "session": {**sess_obj, "monitoring_enabled": False}}), \
+             mock.patch.object(svc, "ask_live_investigation_chat", return_value={"ok": True, "message": {"content": "PIB clarified the report.", "citations": [{"label": "PIB", "url": "https://pib.gov.in/1"}]}}):
+            handlers.handle_update(self.client, {"message": {"message_id": 60, "chat": {"id": 42}, "text": "/live clm-1234567890"}})
+            self.assertIn("Live Investigation", self.client.sent[-1]["text"])
+            self.assertIn("&lt;alert&gt;", self.client.sent[-1]["text"])
+            for cb in _all_callback_datas(self.client.sent[-1]["reply_markup"]):
+                self.assertLessEqual(len(cb.encode("utf-8")), 64)
+
+            handlers.handle_update(self.client, {"callback_query": {"id": "li1", "data": "li:src:inv-1234567890", "message": {"message_id": 60, "chat": {"id": 42}}}})
+            self.assertIn("Retrieved Live Sources", self.client.edited[-1]["text"])
+
+            handlers.handle_update(self.client, {"callback_query": {"id": "li2", "data": "li:tl:inv-1234567890", "message": {"message_id": 60, "chat": {"id": 42}}}})
+            self.assertIn("Investigation started", self.client.edited[-1]["text"])
+
+            handlers.handle_update(self.client, {"callback_query": {"id": "li3", "data": "li:tog:inv-1234567890", "message": {"message_id": 60, "chat": {"id": 42}}}})
+            self.assertIn("PAUSED", self.client.edited[-1]["text"])
+
+            handlers.handle_update(self.client, {"callback_query": {"id": "li4", "data": "li:ask:inv-1234567890", "message": {"message_id": 60, "chat": {"id": 42}}}})
+            self.assertEqual(get_session(42).awaiting, "live_chat")
+            handlers.handle_update(self.client, {"message": {"message_id": 61, "chat": {"id": 42}, "text": "Is this confirmed officially?"}})
+            self.assertIn("PIB clarified", self.client.sent[-1]["text"])
+
+    def test_review_queue_open_voting_evidence_and_admin_verdict(self):
+        nid = "unw_0123456789abcdef"
+        item = {
+            "id": nid,
+            "headline": "Viral dam gate rumour near Pune",
+            "topic": "Emergency",
+            "source": "Local Wire",
+            "url": "https://example.org/dam",
+            "status": "unclaimed",
+            "vote_counts": {"claim": 1, "authentic": 0, "needs_review": 0, "total": 1},
+            "viewer_vote": "claim",
+            "evidence_count": 0,
+            "evidences": [],
+        }
+        draft = {
+            "news_id": nid,
+            "verdict": "marked_claim",
+            "selected_evidence_ids": [],
+            "report_title": "Verified Hoax: Dam Gate Rumour",
+            "report_summary": "Official dept denied dam failure.",
+            "report_body": "Full consolidated report body.",
+        }
+        with mock.patch.object(svc, "list_queue_items", return_value={"items": [item], "counts": {"all": 1, "unclaimed": 1, "marked_claim": 0, "marked_authentic": 0}, "error": ""}), \
+             mock.patch.object(svc, "list_filtered_claims", return_value={"claims": [], "total_all": 0, "error": ""}), \
+             mock.patch.object(svc, "get_queue_item", return_value={"ok": True, "item": item}), \
+             mock.patch.object(svc, "vote_queue_item", return_value={"ok": True, "item": item}) as mocked_vote, \
+             mock.patch.object(svc, "add_queue_evidence", return_value={"ok": True, "item": {**item, "evidence_count": 1}}) as mocked_ev, \
+             mock.patch.object(svc, "draft_queue_report", return_value={"ok": True, "draft": draft}), \
+             mock.patch.object(svc, "finalize_queue_item", return_value={"ok": True, "item": {**item, "status": "marked_claim"}}), \
+             mock.patch.object(svc, "fetch_admin_overview", return_value={"db_ok": True, "pipeline_pending": 2, "pipeline_total": 5, "queue_unclaimed": 1, "queue_total": 1, "users_total": 3, "roles_total": 2, "journalists_pending": 1}):
+            # Public Telegram user accesses hub, list, votes, and attaches evidence with NO login
+            handlers.handle_update(self.client, {"message": {"message_id": 70, "chat": {"id": 42}, "from": {"first_name": "Asha"}, "text": "/queue"}})
+            self.assertIn("Human Review Hub", self.client.sent[-1]["text"])
+            self.assertIn("no website login required", self.client.sent[-1]["text"])
+
+            handlers.handle_update(self.client, {"callback_query": {"id": "rq1", "data": "rq:list:0", "message": {"message_id": 70, "chat": {"id": 42}}}})
+            self.assertIn("Viral dam gate rumour", self.client.edited[-1]["text"])
+
+            handlers.handle_update(self.client, {"callback_query": {"id": "rq2", "data": f"rq:vc:{nid}", "from": {"first_name": "Asha"}, "message": {"message_id": 70, "chat": {"id": 42}}}})
+            mocked_vote.assert_called_once_with(nid, "42", "Asha", "claim")
+
+            handlers.handle_update(self.client, {"callback_query": {"id": "rq3", "data": f"rq:ev:{nid}", "message": {"message_id": 70, "chat": {"id": 42}}}})
+            self.assertIn("Choose Evidence Stance", self.client.edited[-1]["text"])
+            handlers.handle_update(self.client, {"callback_query": {"id": "rq4", "data": f"rq:st:sc:{nid}", "message": {"message_id": 70, "chat": {"id": 42}}}})
+            self.assertEqual(get_session(42).queue_ev_stance, "supports_claim")
+            handlers.handle_update(self.client, {"message": {"message_id": 71, "chat": {"id": 42}, "from": {"first_name": "Asha"}, "text": "Irrigation dept confirmed gates intact https://pib.gov.in/demo"}})
+            mocked_ev.assert_called_once()
+
+            # Admin Hub + Draft + Publish verdict
+            handlers.handle_update(self.client, {"message": {"message_id": 72, "chat": {"id": 42}, "text": "/admin"}})
+            self.assertIn("Admin Hub", self.client.sent[-1]["text"])
+            handlers.handle_update(self.client, {"callback_query": {"id": "ad1", "data": f"adm:dc:{nid}", "message": {"message_id": 72, "chat": {"id": 42}}}})
+            self.assertIn("Admin Verdict Draft", self.client.edited[-1]["text"])
+            handlers.handle_update(self.client, {"callback_query": {"id": "ad2", "data": f"adm:pub:{nid}", "from": {"first_name": "Admin"}, "message": {"message_id": 72, "chat": {"id": 42}}}})
+            self.assertIn("CLAIM", self.client.edited[-1]["text"])
+
+    def test_narrative_variants_pdf_report_and_evidence_lang_used(self):
+        with mock.patch.object(svc, "get_claim_detail", return_value=SAMPLE_DETAIL), \
+             mock.patch.object(svc, "fetch_evidence_store", return_value={"count": 5, "documents": [], "by_type": {"live": 2, "seed": 3}}) as mocked_ev:
+            for mode, marker in (("social", "Social Reply"), ("sandwich", "Truth Sandwich"), ("advisory", "Press / Moderation Advisory")):
+                handlers.handle_update(
+                    self.client,
+                    {"callback_query": {"id": f"nm-{mode}", "data": f"nm:{mode}:clm-1234567890", "message": {"message_id": 80, "chat": {"id": 42}}}},
+                )
+                self.assertIn(marker, self.client.edited[-1]["text"])
+                for cb in _all_callback_datas(self.client.edited[-1]["reply_markup"]):
+                    self.assertLessEqual(len(cb.encode("utf-8")), 64)
+
+            # Real pure-Python A4 PDF generation
+            handlers.handle_update(self.client, {"message": {"message_id": 81, "chat": {"id": 42}, "text": "/pdf clm-1234567890"}})
+            self.assertEqual(self.client.docs[-1]["filename"], "TruthLens-Report-clm-1234567890.pdf")
+            self.assertEqual(self.client.docs[-1]["mime_type"], "application/pdf")
+            self.assertTrue(self.client.docs[-1]["content"].startswith(b"%PDF-1.4"))
+            self.assertIn(b"%%EOF", self.client.docs[-1]["content"])
+
+            # Evidence language picker & cited-only toggle
+            handlers.handle_update(self.client, {"callback_query": {"id": "evl1", "data": "ev:langmenu", "message": {"message_id": 82, "chat": {"id": 42}}}})
+            self.assertIn("Filter Evidence Corpus by Language", self.client.edited[-1]["text"])
+            handlers.handle_update(self.client, {"callback_query": {"id": "evl2", "data": "ev:lang:hi", "message": {"message_id": 82, "chat": {"id": 42}}}})
+            self.assertEqual(mocked_ev.call_args.kwargs["language_filter"], "hi")
+            handlers.handle_update(self.client, {"callback_query": {"id": "evl3", "data": "ev:used", "message": {"message_id": 82, "chat": {"id": 42}}}})
+            self.assertTrue(mocked_ev.call_args.kwargs["only_used"])
+
+    def test_explicit_review_publish_and_pullreport_commands(self):
+        os.environ["TELEGRAM_ADMIN_CHAT_IDS"] = "999"
+        with mock.patch.object(svc, "review_claim_decision", return_value={"ok": True, "claim_id": "clm-1234567890", "status": "approved"}), \
+             mock.patch.object(svc, "get_claim_detail", return_value=SAMPLE_DETAIL), \
+             mock.patch.object(svc, "publish_claim_correction", return_value={"ok": True, "claim_id": "clm-1234567890", "channel": "telegram_internal_register"}), \
+             mock.patch.object(svc, "pull_diagnostics_report", return_value={"snapshot": {"state": "done", "elapsed_s": 12, "timing": {"posts": 4, "avg_post_s": 3.0}, "drop_reasons": {}}, "drops": []}):
+            handlers.handle_update(self.client, {"message": {"message_id": 90, "chat": {"id": 42}, "text": "/approve clm-1234567890"}})
+            self.assertIn("Admin permission", self.client.sent[-1]["text"])
+            handlers.handle_update(self.client, {"message": {"message_id": 91, "chat": {"id": 999}, "text": "/approve clm-1234567890"}})
+            self.assertIn("approved", self.client.sent[-2]["text"])
+            handlers.handle_update(self.client, {"message": {"message_id": 92, "chat": {"id": 999}, "text": "/publish clm-1234567890"}})
+            self.assertIn("no external transmission", self.client.sent[-1]["text"])
+            handlers.handle_update(self.client, {"message": {"message_id": 93, "chat": {"id": 42}, "text": "/pullreport"}})
+            self.assertIn("Latest Pull Diagnostics Report", self.client.sent[-1]["text"])
 
 
 if __name__ == "__main__":

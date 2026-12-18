@@ -250,6 +250,7 @@ class TelegramBotClient:
         content: bytes | str,
         *,
         caption: str = "",
+        mime_type: str = "text/plain",
     ) -> dict[str, Any]:
         raw = content.encode("utf-8") if isinstance(content, str) else content
         payload: dict[str, Any] = {"chat_id": str(chat_id)}
@@ -259,25 +260,43 @@ class TelegramBotClient:
         return self.call(
             "sendDocument",
             payload,
-            files={"document": (filename, raw, "text/plain")},
-            timeout=25.0,
+            files={"document": (filename, raw, mime_type)},
+            timeout=30.0,
         )
 
-    def download_file(self, file_id: str) -> tuple[bytes | None, str]:
+    def download_file_with_error(
+        self,
+        file_id: str,
+        max_bytes: int = 20 * 1024 * 1024,
+    ) -> tuple[bytes | None, str, str]:
         info = self.call("getFile", {"file_id": file_id}, timeout=12.0)
         if not info.get("ok"):
-            return None, ""
-        file_path = str((info.get("result") or {}).get("file_path") or "")
+            desc = str(info.get("description") or "Telegram getFile failed")
+            if "too big" in desc.lower():
+                return None, "", "File exceeds Telegram Bot API's 20 MB download limit. Please send a smaller clip/file or paste a public URL."
+            return None, "", desc
+        result = info.get("result") or {}
+        file_size = int(result.get("file_size") or 0)
+        if file_size and file_size > max_bytes:
+            return None, "", "File exceeds Telegram Bot API's 20 MB download limit. Please send a smaller file or paste a public URL."
+        file_path = str(result.get("file_path") or "")
         if not file_path:
-            return None, ""
+            return None, "", "Telegram did not return a download path for that file."
         url = f"{TELEGRAM_API_BASE}/file/bot{self.token}/{file_path}"
         try:
-            resp = self._session.get(url, timeout=25.0)
+            resp = self._session.get(url, timeout=45.0)
             if resp.status_code == 200:
-                return resp.content, file_path
+                if len(resp.content) > max_bytes:
+                    return None, "", "File exceeds Telegram Bot API's 20 MB download limit."
+                return resp.content, file_path, ""
+            return None, "", f"Telegram file download returned HTTP {resp.status_code}."
         except requests.RequestException as exc:
             logger.warning("Failed to download Telegram file %s: %s", file_id, exc)
-        return None, ""
+            return None, "", str(exc)
+
+    def download_file(self, file_id: str) -> tuple[bytes | None, str]:
+        raw, path, _ = self.download_file_with_error(file_id)
+        return raw, path
 
     def set_webhook(self, url: str, secret_token: str = "") -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -302,18 +321,28 @@ class TelegramBotClient:
             {"command": "dashboard", "description": "Live misinformation telemetry & KPIs"},
             {"command": "check", "description": "Verify a claim text, forwarded post, or URL"},
             {"command": "detect", "description": "Quick Claim Detector rubric check only"},
+            {"command": "upload", "description": "Verify image, video, audio, PDF, DOCX or CSV"},
+            {"command": "live", "description": "Breaking-news Live Investigation & Story AI"},
             {"command": "claims", "description": "Browse, filter & sort live claims feed"},
             {"command": "search", "description": "Search stored claims by keyword"},
             {"command": "claim", "description": "Open full investigation by clm-ID"},
+            {"command": "pdf", "description": "Download A4 PDF verification report"},
+            {"command": "queue", "description": "Human Review Hub & Unclaimed News voting"},
+            {"command": "submitnews", "description": "Submit headline to Unclaimed News desk"},
+            {"command": "approve", "description": "Approve a claim review decision"},
+            {"command": "reject", "description": "Reject a claim review decision"},
+            {"command": "publish", "description": "Publish approved draft to local register"},
             {"command": "evidence", "description": "Browse, search & filter fact-check corpus"},
             {"command": "addevidence", "description": "Index a verified fact-check source"},
             {"command": "pull", "description": "Pull live multilingual news & RSS feeds"},
-            {"command": "pullstatus", "description": "Live pull progress & diagnostics report"},
+            {"command": "pullstatus", "description": "Live pull progress & status"},
+            {"command": "pullreport", "description": "Latest pull timing & drop diagnostics"},
             {"command": "ask", "description": "Ask TruthLens Analytics AI"},
             {"command": "geo", "description": "Geographic & India state breakdown"},
             {"command": "trends", "description": "24h / 7d / 30d claim velocity trends"},
             {"command": "compare", "description": "Compare 7d vs previous 7d activity"},
             {"command": "lang", "description": "Choose output translation language"},
+            {"command": "admin", "description": "Admin hub, verdicts & user/role overview"},
             {"command": "methodology", "description": "Pipeline agents & grounding rules"},
             {"command": "about", "description": "Platform architecture & limitations"},
             {"command": "status", "description": "Sources, LLM providers & system health"},

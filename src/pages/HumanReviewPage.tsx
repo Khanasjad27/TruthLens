@@ -110,11 +110,7 @@ export const HumanReviewPage: React.FC<HumanReviewPageProps> = ({
   };
 
   useEffect(() => {
-    if (!currentUser) {
-      setLoading(false);
-      return;
-    }
-    void loadItems(true);
+    void loadItems(Boolean(currentUser));
   }, [currentUser?.id]);
 
   const handleSyncLive = async () => {
@@ -354,21 +350,21 @@ export const HumanReviewPage: React.FC<HumanReviewPageProps> = ({
       )}
 
       {activeTab === 'unclaimed' ? (
-        !currentUser ? (
-          <div className="premium-card p-8 text-center space-y-3">
-            <p className="text-sm text-[var(--text-muted)]">
-              {tr('Sign in with your TruthLens professional account to vote and submit journalist evidence.')}
-            </p>
-            <button
-              type="button"
-              onClick={() => setPage('auth')}
-              className="px-4 py-2 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-fg)] text-xs font-semibold cursor-pointer"
-            >
-              {tr('Sign in')}
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-5">
+        <div className="space-y-5">
+          {!currentUser && (
+            <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-tint)] px-4 py-3 text-xs sm:text-sm text-[var(--page-fg)] flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {tr('Viewing live unclaimed news openly without sign-in. Sign in to vote, submit new headlines, or attach journalist evidence.')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage('auth')}
+                className="px-3 py-1.5 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-fg)] text-xs font-semibold cursor-pointer"
+              >
+                {tr('Sign in')}
+              </button>
+            </div>
+          )}
             {showAddForm && (
               <form onSubmit={handleCreateNews} className="premium-card p-4 sm:p-5 space-y-3">
                 <div className="text-xs font-bold uppercase tracking-wider text-[var(--accent-primary)]">
@@ -533,7 +529,8 @@ export const HumanReviewPage: React.FC<HumanReviewPageProps> = ({
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
                           type="button"
-                          disabled={votingId === item.id}
+                          disabled={votingId === item.id || !currentUser}
+                          title={!currentUser ? tr('Sign in to vote') : undefined}
                           onClick={() => void handleVote(item.id, 'claim')}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                             item.viewer_vote === 'claim'
@@ -548,7 +545,8 @@ export const HumanReviewPage: React.FC<HumanReviewPageProps> = ({
 
                         <button
                           type="button"
-                          disabled={votingId === item.id}
+                          disabled={votingId === item.id || !currentUser}
+                          title={!currentUser ? tr('Sign in to vote') : undefined}
                           onClick={() => void handleVote(item.id, 'authentic')}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                             item.viewer_vote === 'authentic'
@@ -563,7 +561,8 @@ export const HumanReviewPage: React.FC<HumanReviewPageProps> = ({
 
                         <button
                           type="button"
-                          disabled={votingId === item.id}
+                          disabled={votingId === item.id || !currentUser}
+                          title={!currentUser ? tr('Sign in to vote') : undefined}
                           onClick={() => void handleVote(item.id, 'needs_review')}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                             item.viewer_vote === 'needs_review'
@@ -578,6 +577,8 @@ export const HumanReviewPage: React.FC<HumanReviewPageProps> = ({
 
                         <button
                           type="button"
+                          disabled={!currentUser}
+                          title={!currentUser ? tr('Sign in to submit evidence') : undefined}
                           onClick={() => {
                             if (isEvidenceOpen) {
                               setOpenEvidenceFor(null);
@@ -749,7 +750,6 @@ export const HumanReviewPage: React.FC<HumanReviewPageProps> = ({
               </div>
             )}
           </div>
-        )
       ) : queueCount === 0 ? (
         <div className="premium-card p-10 text-center text-[var(--text-muted)]">
           {tr('No pipeline claims currently require human review.')}

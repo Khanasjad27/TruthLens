@@ -26,13 +26,27 @@ class UserSession:
     ev_language: str = ""
     ev_domain: str = ""
     ev_search: str = ""
+    ev_only_used: bool = False
     ev_page: int = 0
-    # Interactive prompt mode: "", "check", "search", "ask", "add_evidence", "ev_search", "edit_narrative"
+    # Counter-narrative variant mode: full | social | sandwich | advisory
+    narrative_mode: str = "full"
+    # Live Investigation Engine (Journalist Mode)
+    active_live_session_id: str = ""
+    # Human Review / Unclaimed News Desk (no login required in Telegram)
+    queue_filter: str = "all"  # all | unclaimed | marked_claim | marked_authentic
+    queue_search: str = ""
+    queue_page: int = 0
+    queue_item_id: str = ""
+    queue_ev_stance: str = "context"  # context | supports_claim | supports_authentic
+    # Interactive prompt mode: "", "check", "detect", "search", "ask", "add_evidence",
+    # "ev_search", "edit_narrative", "live_start", "live_chat", "queue_submit",
+    # "queue_search", "queue_evidence"
     awaiting: str = ""
     last_claim_id: str = ""
     editing_claim_id: str = ""
     # Time window for dashboard/trends
     time_period: str = "all"
+    admin_draft: dict = field(default_factory=dict)
     extra: dict = field(default_factory=dict)
 
     def clear_claim_filters(self) -> None:
@@ -61,7 +75,13 @@ class UserSession:
         self.ev_language = ""
         self.ev_domain = ""
         self.ev_search = ""
+        self.ev_only_used = False
         self.ev_page = 0
+
+    def clear_queue_filters(self) -> None:
+        self.queue_filter = "all"
+        self.queue_search = ""
+        self.queue_page = 0
 
 
 _LOCK = threading.Lock()
