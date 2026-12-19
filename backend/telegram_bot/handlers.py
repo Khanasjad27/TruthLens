@@ -133,6 +133,8 @@ def _send_evidence_view(
         limit=300,
         source_filter=sess.ev_source_type,
         domain_filter=sess.ev_domain,
+        language_filter=sess.ev_language,
+        only_used=sess.ev_only_used,
         search_query=sess.ev_search,
     )
     text, kb = fmt.format_evidence_list(
@@ -143,8 +145,168 @@ def _send_evidence_view(
         per_page=_PER_PAGE,
         source_filter=sess.ev_source_type,
         domain_filter=sess.ev_domain,
+        language_filter=sess.ev_language,
+        only_used=sess.ev_only_used,
         search_query=sess.ev_search,
     )
+    if message_id is not None:
+        client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+    else:
+        client.send_message(chat_id, text, reply_markup=kb)
+
+
+def _send_review_hub(
+    client: TelegramBotClient,
+    chat_id: int | str,
+    *,
+    message_id: int | None = None,
+) -> None:
+    q = svc.list_queue_items(viewer_chat_id=str(chat_id), sync_live=False)
+    pending_res = svc.list_filtered_claims(review_status="pending", limit=300)
+    pending_count = len(pending_res.get("claims") or [])
+    text, kb = fmt.format_review_hub(pending_count, q.get("counts") or {})
+    if message_id is not None:
+        client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+    else:
+        client.send_message(chat_id, text, reply_markup=kb)
+
+
+def _send_queue_list_view(
+    client: TelegramBotClient,
+    chat_id: int | str,
+    sess: UserSession,
+    *,
+    message_id: int | None = None,
+) -> None:
+    res = svc.list_queue_items(
+        viewer_chat_id=str(chat_id),
+        status_filter=sess.queue_filter,
+        search_query=sess.queue_search,
+        sync_live=False,
+    )
+    if res.get("error"):
+        text = f"<b>🗳 Unclaimed News Desk</b>\n\n⚠️ {fmt.esc(res['error'])}"
+        kb = {"inline_keyboard": [[{"text": "🛡 Hub", "callback_data": "rq:hub"}, {"text": "🏠 Menu", "callback_data": "menu:main"}]]}
+    else:
+        text, kb = fmt.format_queue_list(
+            res["items"],
+            counts=res.get("counts") or {},
+            status_filter=sess.queue_filter,
+            search_query=sess.queue_search,
+            page=sess.queue_page,
+            per_page=_PER_PAGE,
+        )
+    if message_id is not None:
+        client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+    else:
+        client.send_message(chat_id, text, reply_markup=kb)
+
+
+def _display_name(msg_or_cb: dict[str, Any]) -> str:
+    user = msg_or_cb.get("from") or {}
+    first = str(user.get("first_name") or "").strip()
+    last = str(user.get("last_name") or "").strip()
+    uname = str(user.get("username") or "").strip()
+    full = f"{first} {last}".strip()
+    return full or (f"@{uname}" if uname else "Telegram User")
+
+
+def _download_telegram_file(client: TelegramBotClient, file_id: str) -> tuple[bytes | None, str, str]:
+    fn = getattr(client, "download_file_with_error", None)
+    if callable(fn):
+        return fn(file_id)
+    raw, path = client.download_file(file_id)
+    return raw, path, "" if raw else "Could not download file from Telegram."
+
+
+def _extract_media_payload(msg: dict[str, Any]) -> tuple[str, str, str] | None:
+    """Return (file_id, filename, mime_type) for photo/video/video_note/audio/document."""
+    if msg.get("photo"):
+        best = msg["photo"][-1]
+        return str(best.get("file_id") or ""), f"photo_{msg.get('message_id', 'img')}.jpg", "image/jpeg"
+    if msg.get("video"):
+        v = msg["video"]
+        return str(v.get("file_id") or ""), str(v.get("file_name") or "video.mp4"), str(v.get("mime_type") or "video/mp4")
+    if msg.get("video_note"):
+        vn = msg["video_note"]
+        return str(vn.get("file_id") or ""), "video_note.mp4", "video/mp4"
+    if msg.get("audio"):
+        a = msg["audio"]
+        return str(a.get("file_id") or ""), str(a.get("file_name") or "audio.mp3"), str(a.get("mime_type") or "audio/mpeg")
+    if msg.get("document"):
+        d = msg["document"]
+        return str(d.get("file_id") or ""), str(d.get("file_name") or "document"), str(d.get("mime_type") or "application/octet-stream")
+    return None
+
+
+def _run_media_verification(
+    client: TelegramBotClient,
+    chat_id: int | str,
+    sess: UserSession,
+    file_id: str,
+    filename: str,
+    mime_type: str,
+    *,
+    caption: str = "",
+    author_hint: str = "",
+    reply_to_id: int | None = None,
+) -> None:
+    client.send_chat_action(chat_id, "typing")
+    raw_bytes, file_path, err = _download_telegram_file(client, file_id)
+    if not raw_bytes:
+        client.send_message(
+            chat_id,
+            f"⚠️ {fmt.esc(err or 'Could not download media file from Telegram.')}",
+            reply_to_message_id=reply_to_id,
+        )
+        return
+    resolved_name = filename if "." in filename else (os.path.basename(file_path) or filename)
+    out = svc.verify_uploaded_media(
+        raw_bytes,
+        filename=resolved_name,
+        mime_type=mime_type,
+        note=caption,
+        author_hint=author_hint,
+    )
+    if out.get("ok") and out.get("claim_id"):
+        sess.last_claim_id = str(out["claim_id"])
+    text, kb = fmt.format_media_verification_result(out, user_lang=sess.lang)
+    client.send_message(chat_id, text, reply_markup=kb, reply_to_message_id=reply_to_id)
+
+
+def _send_claim_pdf(client: TelegramBotClient, chat_id: int | str, claim_id: str) -> None:
+    detail = svc.get_claim_detail(claim_id)
+    if not detail.get("data_available"):
+        client.send_message(chat_id, f"⚠️ {fmt.esc(detail.get('error', 'Claim not found.'))}")
+        return
+    pdf_bytes = svc.build_claim_pdf(detail)
+    cid = str((detail.get("brief") or {}).get("id") or claim_id)
+    client.send_document(
+        chat_id,
+        f"TruthLens-Report-{cid}.pdf",
+        pdf_bytes,
+        caption=f"📑 A4 PDF Investigation Report for <code>{fmt.esc(cid)}</code>",
+        mime_type="application/pdf",
+    )
+
+
+def _start_live_view(
+    client: TelegramBotClient,
+    chat_id: int | str,
+    sess: UserSession,
+    target: str,
+    *,
+    message_id: int | None = None,
+) -> None:
+    client.send_chat_action(chat_id, "typing")
+    res = svc.start_or_get_live_investigation(target)
+    if not res.get("ok"):
+        text = f"⚠️ {fmt.esc(res.get('error', 'Could not start Live Investigation.'))}"
+        kb = {"inline_keyboard": [[{"text": "🏠 Menu", "callback_data": "menu:main"}]]}
+    else:
+        session_obj = res["session"]
+        sess.active_live_session_id = str(session_obj.get("session_id") or "")
+        text, kb = fmt.format_live_investigation(session_obj, tab="ov")
     if message_id is not None:
         client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
     else:
@@ -179,10 +341,16 @@ def _send_analytics_reply(
 ) -> None:
     client.send_chat_action(chat_id, "typing")
     ans = svc.answer_analytics_question(question, target_lang=sess.lang)
+    sess.extra["last_analytics_q"] = question
+    sess.extra["last_analytics_a"] = ans
     rows: list[list[dict[str, str]]] = []
     if offer_fact_check:
         sess.extra["last_text_check"] = question
         rows.append([{"text": "🔎 Fact-check this text instead", "callback_data": "act:checklast"}])
+    rows.append([
+        {"text": "🔬 Explain Methodology", "callback_data": "act:meth"},
+        {"text": "📑 Analytics PDF", "callback_data": "act:anpdf"},
+    ])
     rows.append([{"text": "📊 Dashboard", "callback_data": "dash:all"}, {"text": "🏠 Menu", "callback_data": "menu:main"}])
     client.send_message(
         chat_id,
@@ -319,11 +487,34 @@ def handle_message(client: TelegramBotClient, msg: dict[str, Any]) -> None:
         _run_claim_investigation(client, chat_id, sess, transcript, source_hint="telegram_voice", reply_to_id=msg_id)
         return
 
+    # Handle Photo / Video / Video Note / Audio / Document uploads (UploadVerifyPage parity)
+    media = _extract_media_payload(msg)
+    if media is not None:
+        file_id, fname, mime = media
+        caption = (msg.get("caption") or "").strip()
+        src_hint, auth_hint = (
+            _forwarded_attribution(msg)
+            if (msg.get("forward_origin") or msg.get("forward_from_chat"))
+            else ("telegram_upload", "")
+        )
+        _run_media_verification(
+            client,
+            chat_id,
+            sess,
+            file_id,
+            fname,
+            mime,
+            caption=caption,
+            author_hint=auth_hint or src_hint,
+            reply_to_id=msg_id,
+        )
+        return
+
     raw_text = (msg.get("text") or msg.get("caption") or "").strip()
     if not raw_text:
         client.send_message(
             chat_id,
-            "Send claim text, a public post URL, a voice note, or /start to open the TruthLens menu.",
+            "Send claim text, a public post URL, a photo/video/audio/document, a voice note, or /start to open the TruthLens menu.",
         )
         return
 
@@ -392,6 +583,109 @@ def handle_message(client: TelegramBotClient, msg: dict[str, Any]) -> None:
                 return
             sess.awaiting = ""
             _run_quick_detect(client, chat_id, sess, arg, reply_to_id=msg_id)
+            return
+
+        if cmd == "/upload":
+            sess.awaiting = ""
+            client.send_message(
+                chat_id,
+                "📤 <b>Media / File Verification</b>\n"
+                "Send any <b>photo, video, audio file, PDF, DOCX, DOC, CSV, TSV, TXT, MD, or JSON</b> (≤20 MB) directly in this chat.\n"
+                "<i>Tip: Add a caption if you want to include context!</i>",
+            )
+            return
+
+        if cmd == "/live":
+            if not arg:
+                target = sess.last_claim_id
+                if target:
+                    _start_live_view(client, chat_id, sess, target)
+                    return
+                sess.awaiting = "live_start"
+                client.send_message(
+                    chat_id,
+                    "📡 <b>Live Investigation Engine</b>\nSend a claim ID (<code>clm-...</code>) or breaking headline to track live sources, official confirmations, contradictions &amp; Story AI chat (or /cancel):",
+                )
+                return
+            sess.awaiting = ""
+            _start_live_view(client, chat_id, sess, arg)
+            return
+
+        if cmd in ("/queue", "/unclaimed", "/review"):
+            sess.awaiting = ""
+            _send_review_hub(client, chat_id)
+            return
+
+        if cmd == "/submitnews":
+            if not arg:
+                sess.awaiting = "queue_submit"
+                client.send_message(
+                    chat_id,
+                    "➕ Send the breaking headline / unclaimed news item (optionally include its https:// URL) for community &amp; journalist voting (or /cancel):",
+                )
+                return
+            sess.awaiting = ""
+            res = svc.submit_queue_news(arg, source_name=_display_name(msg))
+            if not res.get("ok"):
+                client.send_message(chat_id, f"⚠️ {fmt.esc(res.get('error', 'Failed to submit item.'))}")
+                return
+            text, kb = fmt.format_queue_item(res["item"])
+            client.send_message(chat_id, text, reply_markup=kb)
+            return
+
+        if cmd == "/pdf":
+            sess.awaiting = ""
+            target = arg or sess.last_claim_id
+            if not target:
+                client.send_message(chat_id, "Usage: <code>/pdf clm-xxxxxxxxxx</code>")
+                return
+            _send_claim_pdf(client, chat_id, target)
+            return
+
+        if cmd in ("/approve", "/reject"):
+            if not _is_admin(chat_id):
+                client.send_message(chat_id, "⛔ Admin permission required (`TELEGRAM_ADMIN_CHAT_IDS`).")
+                return
+            target = arg or sess.last_claim_id
+            if not target:
+                client.send_message(chat_id, f"Usage: <code>{cmd} clm-xxxxxxxxxx</code>")
+                return
+            res = svc.review_claim_decision(target, cmd == "/approve")
+            if not res.get("ok"):
+                client.send_message(chat_id, f"⚠️ {fmt.esc(res.get('error', 'Could not save decision.'))}")
+                return
+            detail = svc.get_claim_detail(target)
+            text, kb = fmt.format_claim_narrative(detail, user_lang=sess.lang, mode=sess.narrative_mode)
+            client.send_message(chat_id, f"✅ Review decision saved: <b>{fmt.esc(res['status'])}</b>.")
+            client.send_message(chat_id, text, reply_markup=kb)
+            return
+
+        if cmd == "/publish":
+            if not _is_admin(chat_id):
+                client.send_message(chat_id, "⛔ Admin permission required (`TELEGRAM_ADMIN_CHAT_IDS`).")
+                return
+            target = arg or sess.last_claim_id
+            if not target:
+                client.send_message(chat_id, "Usage: <code>/publish clm-xxxxxxxxxx</code>")
+                return
+            res = svc.publish_claim_correction(target)
+            if not res.get("ok"):
+                client.send_message(chat_id, f"⚠️ {fmt.esc(res.get('error', 'Cannot publish.'))}")
+                return
+            client.send_message(chat_id, f"📤 Released locally to <code>{fmt.esc(res.get('channel', 'telegram_internal_register'))}</code> for <code>{fmt.esc(res.get('claim_id', target))}</code> (no external transmission).")
+            return
+
+        if cmd == "/pullreport":
+            text, kb = fmt.format_pull_report(svc.pull_diagnostics_report())
+            client.send_message(chat_id, text, reply_markup=kb)
+            return
+
+        if cmd == "/admin":
+            if not _is_admin(chat_id):
+                client.send_message(chat_id, "⛔ Admin permission required (`TELEGRAM_ADMIN_CHAT_IDS`).")
+                return
+            text, kb = fmt.format_admin_hub(svc.fetch_admin_overview())
+            client.send_message(chat_id, text, reply_markup=kb)
             return
 
         if cmd == "/claims":
@@ -594,6 +888,50 @@ def handle_message(client: TelegramBotClient, msg: dict[str, Any]) -> None:
                 reply_markup={"inline_keyboard": [[{"text": "🧾 Evidence Store", "callback_data": "ev:list:0"}, {"text": "🏠 Menu", "callback_data": "menu:main"}]]},
             )
             return
+        if mode == "live_start":
+            _start_live_view(client, chat_id, sess, raw_text)
+            return
+        if mode == "live_chat":
+            sid = sess.active_live_session_id
+            if not sid:
+                client.send_message(chat_id, "⚠️ No active Live Investigation session. Start one via /live.")
+                return
+            client.send_chat_action(chat_id, "typing")
+            res = svc.ask_live_investigation_chat(sid, raw_text, language=sess.lang)
+            if not res.get("ok"):
+                client.send_message(chat_id, f"⚠️ {fmt.esc(res.get('error', 'Chat failed.'))}")
+                return
+            text, kb = fmt.format_live_chat_reply(res["message"], sid)
+            client.send_message(chat_id, text, reply_markup=kb)
+            return
+        if mode == "queue_submit":
+            res = svc.submit_queue_news(raw_text, source_name=_display_name(msg))
+            if not res.get("ok"):
+                client.send_message(chat_id, f"⚠️ {fmt.esc(res.get('error', 'Submission failed.'))}")
+                return
+            text, kb = fmt.format_queue_item(res["item"])
+            client.send_message(chat_id, "✅ Added to Unclaimed News voting desk.")
+            client.send_message(chat_id, text, reply_markup=kb)
+            return
+        if mode == "queue_search":
+            sess.queue_search = raw_text
+            sess.queue_page = 0
+            _send_queue_list_view(client, chat_id, sess)
+            return
+        if mode == "queue_evidence":
+            nid = sess.queue_item_id
+            stance = sess.queue_ev_stance or "context"
+            if not nid:
+                client.send_message(chat_id, "⚠️ No review item selected.")
+                return
+            res = svc.add_queue_evidence(nid, str(chat_id), _display_name(msg), raw_text, stance=stance)
+            if not res.get("ok"):
+                client.send_message(chat_id, f"⚠️ {fmt.esc(res.get('error', 'Evidence submission failed.'))}")
+                return
+            text, kb = fmt.format_queue_item(res["item"])
+            client.send_message(chat_id, "✅ Evidence attached to review item.")
+            client.send_message(chat_id, text, reply_markup=kb)
+            return
 
     # 3. Direct Claim ID lookup (`clm-xxxxxxxxxx`)
     if _CLAIM_ID_RE.match(raw_text):
@@ -707,6 +1045,16 @@ def handle_callback_query(client: TelegramBotClient, cb: dict[str, Any]) -> None
             )
             return
 
+        if act == "pdf":
+            client.answer_callback_query(cb_id, "Building A4 PDF…")
+            _send_claim_pdf(client, chat_id, cid)
+            return
+
+        if act == "live":
+            client.answer_callback_query(cb_id, "Opening Live Investigation…")
+            _start_live_view(client, chat_id, sess, cid, message_id=message_id)
+            return
+
         if act == "edit":
             if not _is_admin(chat_id):
                 client.answer_callback_query(cb_id, "Admin permission required.", show_alert=True)
@@ -762,12 +1110,13 @@ def handle_callback_query(client: TelegramBotClient, cb: dict[str, Any]) -> None
         client.answer_callback_query(cb_id)
         detail = svc.get_claim_detail(cid)
         if act == "orig":
-            text, kb = fmt.format_claim_origin(detail, user_lang=sess.lang)
+            tr_fields = svc.translate_claim_view(detail, sess.lang) if sess.lang != "en" else None
+            text, kb = fmt.format_claim_origin(detail, user_lang=sess.lang, translated_fields=tr_fields)
         elif act == "spr":
             text, kb = fmt.format_claim_spread(detail, user_lang=sess.lang)
         elif act == "ev":
             tr_fields = svc.translate_claim_view(detail, sess.lang) if sess.lang != "en" else None
-            text, kb = fmt.format_claim_narrative(detail, user_lang=sess.lang, translated_fields=tr_fields)
+            text, kb = fmt.format_claim_narrative(detail, user_lang=sess.lang, translated_fields=tr_fields, mode=sess.narrative_mode)
         elif act == "aud":
             text, kb = fmt.format_claim_audit(detail, user_lang=sess.lang)
         else:
@@ -775,6 +1124,191 @@ def handle_callback_query(client: TelegramBotClient, cb: dict[str, Any]) -> None
             text, kb = fmt.format_claim_overview(detail, user_lang=sess.lang, translated_fields=tr_fields)
         client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
         return
+
+    if ns == "nm":
+        client.answer_callback_query(cb_id)
+        mode = act if act in ("full", "social", "sandwich", "advisory") else "full"
+        sess.narrative_mode = mode
+        detail = svc.get_claim_detail(arg)
+        tr_fields = svc.translate_claim_view(detail, sess.lang) if sess.lang != "en" else None
+        text, kb = fmt.format_claim_narrative(detail, user_lang=sess.lang, translated_fields=tr_fields, mode=mode)
+        client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+        return
+
+    if ns == "li":
+        sid = arg
+        sess.active_live_session_id = sid
+        if act == "ask":
+            client.answer_callback_query(cb_id)
+            sess.awaiting = "live_chat"
+            client.send_message(
+                chat_id,
+                f"💬 <b>Ask Story AI</b> (<code>{fmt.esc(sid)}</code>)\n"
+                "Ask anything about THIS breaking story (official confirmations, contradictions, what's still unknown, or /cancel):",
+            )
+            return
+        if act == "ref":
+            res = svc.refresh_live_session(sid)
+            client.answer_callback_query(cb_id, res.get("message", "Refresh triggered"), show_alert=not res.get("ok"))
+            sess_obj = res.get("session")
+            if sess_obj:
+                text, kb = fmt.format_live_investigation(sess_obj, tab="ov")
+                client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+            return
+        if act == "tog":
+            cur = svc.get_live_session(sid)
+            if not cur.get("ok"):
+                client.answer_callback_query(cb_id, cur.get("error", "Not found"), show_alert=True)
+                return
+            enabled = not bool(cur["session"].get("monitoring_enabled", True))
+            res = svc.toggle_live_monitoring(sid, enabled)
+            if res.get("ok"):
+                client.answer_callback_query(cb_id, "Monitoring resumed" if enabled else "Monitoring paused")
+                text, kb = fmt.format_live_investigation(res["session"], tab="ov")
+                client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+            else:
+                client.answer_callback_query(cb_id, res.get("error", "Toggle failed"), show_alert=True)
+            return
+        client.answer_callback_query(cb_id)
+        cur = svc.get_live_session(sid)
+        if not cur.get("ok"):
+            client.edit_message_text(
+                chat_id,
+                message_id,
+                f"⚠️ {fmt.esc(cur.get('error', 'Session not found.'))}",
+                reply_markup={"inline_keyboard": [[{"text": "🏠 Menu", "callback_data": "menu:main"}]]},
+            )
+            return
+        tab = act if act in ("ov", "src", "tl") else "ov"
+        text, kb = fmt.format_live_investigation(cur["session"], tab=tab)
+        client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+        return
+
+    if ns == "rq":
+        if act == "hub":
+            client.answer_callback_query(cb_id)
+            _send_review_hub(client, chat_id, message_id=message_id)
+            return
+        if act == "pipe":
+            client.answer_callback_query(cb_id)
+            sess.clear_claim_filters()
+            sess.review_status = "pending"
+            _send_claims_view(client, chat_id, sess, message_id=message_id)
+            return
+        if act == "list":
+            client.answer_callback_query(cb_id)
+            sess.queue_page = _safe_int(arg, 0)
+            _send_queue_list_view(client, chat_id, sess, message_id=message_id)
+            return
+        if act == "flt":
+            client.answer_callback_query(cb_id)
+            sess.queue_filter = arg if arg in ("all", "unclaimed", "marked_claim", "marked_authentic") else "all"
+            sess.queue_page = 0
+            _send_queue_list_view(client, chat_id, sess, message_id=message_id)
+            return
+        if act == "clr":
+            client.answer_callback_query(cb_id)
+            sess.clear_queue_filters()
+            _send_queue_list_view(client, chat_id, sess, message_id=message_id)
+            return
+        if act == "srch":
+            client.answer_callback_query(cb_id)
+            sess.awaiting = "queue_search"
+            client.send_message(chat_id, "🔍 Send keywords to search unclaimed news items (or /cancel):")
+            return
+        if act == "add":
+            client.answer_callback_query(cb_id)
+            sess.awaiting = "queue_submit"
+            client.send_message(chat_id, "➕ Send a breaking headline or unclaimed topic (optionally with an https:// URL), or /cancel:")
+            return
+        if act == "sync":
+            res = svc.sync_queue_live_news()
+            client.answer_callback_query(
+                cb_id,
+                f"Synced {res.get('synced', 0)} live headline(s)." if res.get("ok") else res.get("error", "Sync failed"),
+                show_alert=not res.get("ok"),
+            )
+            _send_queue_list_view(client, chat_id, sess, message_id=message_id)
+            return
+        if act == "open":
+            client.answer_callback_query(cb_id)
+            res = svc.get_queue_item(arg, viewer_chat_id=str(chat_id))
+            if not res.get("ok"):
+                client.edit_message_text(chat_id, message_id, f"⚠️ {fmt.esc(res.get('error', 'Not found.'))}")
+                return
+            sess.queue_item_id = arg
+            text, kb = fmt.format_queue_item(res["item"])
+            client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+            return
+        if act in ("vc", "va", "vn"):
+            vote = {"vc": "claim", "va": "authentic", "vn": "needs_review"}[act]
+            res = svc.vote_queue_item(arg, str(chat_id), _display_name(cb), vote)
+            if not res.get("ok"):
+                client.answer_callback_query(cb_id, res.get("error", "Vote failed"), show_alert=True)
+                return
+            client.answer_callback_query(cb_id, f"Recorded vote: {vote}")
+            text, kb = fmt.format_queue_item(res["item"])
+            client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+            return
+        if act == "ev":
+            client.answer_callback_query(cb_id)
+            sess.queue_item_id = arg
+            text, kb = fmt.format_queue_stance_picker(arg)
+            client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+            return
+        if act == "st":
+            client.answer_callback_query(cb_id)
+            if ":" in arg:
+                st_code, nid = arg.split(":", 1)
+            else:
+                st_code, nid = "cx", arg
+            stance_map = {"sc": "supports_claim", "sa": "supports_authentic", "cx": "context"}
+            sess.queue_item_id = nid
+            sess.queue_ev_stance = stance_map.get(st_code, "context")
+            sess.awaiting = "queue_evidence"
+            client.send_message(
+                chat_id,
+                f"📎 Send your evidence summary (min 12 chars, optionally with a verified https:// link) [{fmt.esc(sess.queue_ev_stance)}], or /cancel:",
+            )
+            return
+
+    if ns == "adm":
+        if not _is_admin(chat_id):
+            client.answer_callback_query(cb_id, "Admin permission required.", show_alert=True)
+            return
+        if act == "hub":
+            client.answer_callback_query(cb_id)
+            text, kb = fmt.format_admin_hub(svc.fetch_admin_overview())
+            client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+            return
+        if act in ("dc", "da"):
+            verdict = "marked_claim" if act == "dc" else "marked_authentic"
+            res = svc.draft_queue_report(arg, verdict=verdict)
+            if not res.get("ok"):
+                client.answer_callback_query(cb_id, res.get("error", "Draft failed"), show_alert=True)
+                return
+            client.answer_callback_query(cb_id, "Draft ready")
+            sess.admin_draft = res["draft"]
+            text, kb = fmt.format_admin_draft_preview(res["draft"])
+            client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+            return
+        if act == "pub":
+            draft = sess.admin_draft or {}
+            if not draft or str(draft.get("news_id") or "") != arg:
+                res_d = svc.draft_queue_report(arg, verdict="marked_claim")
+                if not res_d.get("ok"):
+                    client.answer_callback_query(cb_id, res_d.get("error", "No draft available"), show_alert=True)
+                    return
+                draft = res_d["draft"]
+            res = svc.finalize_queue_item(arg, str(draft.get("verdict") or "marked_claim"), draft, admin_label=_display_name(cb))
+            if not res.get("ok"):
+                client.answer_callback_query(cb_id, res.get("error", "Publish failed"), show_alert=True)
+                return
+            sess.admin_draft = {}
+            client.answer_callback_query(cb_id, "Verdict published!")
+            text, kb = fmt.format_queue_item(res["item"])
+            client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+            return
 
     if ns == "rev":
         if not _is_admin(chat_id):
@@ -825,6 +1359,35 @@ def handle_callback_query(client: TelegramBotClient, cb: dict[str, Any]) -> None
             sess.ev_domain = "" if arg == "all" or sess.ev_domain == arg else arg
             sess.ev_page = 0
             _send_evidence_view(client, chat_id, sess, message_id=message_id)
+            return
+        if act == "langmenu":
+            client.answer_callback_query(cb_id)
+            text, kb = fmt.format_evidence_lang_picker(sess.ev_language)
+            client.edit_message_text(chat_id, message_id, text, reply_markup=kb)
+            return
+        if act == "lang":
+            client.answer_callback_query(cb_id)
+            sess.ev_language = "" if arg == "all" or sess.ev_language == arg else arg
+            sess.ev_page = 0
+            _send_evidence_view(client, chat_id, sess, message_id=message_id)
+            return
+        if act == "used":
+            client.answer_callback_query(cb_id)
+            sess.ev_only_used = not sess.ev_only_used
+            sess.ev_page = 0
+            _send_evidence_view(client, chat_id, sess, message_id=message_id)
+            return
+        if act == "refall":
+            if not _is_admin(chat_id):
+                client.answer_callback_query(cb_id, "Admin permission required.", show_alert=True)
+                return
+            res = svc.start_bulk_evidence_refresh(all_claims=True)
+            msg_alert = (
+                f"Started live evidence refresh for ALL {res.get('total', 0)} claims."
+                if res.get("started")
+                else res.get("error") or "Already running."
+            )
+            client.answer_callback_query(cb_id, msg_alert, show_alert=True)
             return
         if act == "search":
             client.answer_callback_query(cb_id)
@@ -939,7 +1502,39 @@ def handle_callback_query(client: TelegramBotClient, cb: dict[str, Any]) -> None
         return
 
     if ns == "act":
+        if act == "anpdf":
+            client.answer_callback_query(cb_id, "Building Analytics PDF…")
+            q = str(sess.extra.get("last_analytics_q") or "TruthLens Analytics Brief")
+            a = str(sess.extra.get("last_analytics_a") or "Run /ask <question> first to generate an analytics answer.")
+            pdf_bytes = svc.build_analytics_pdf(q, a)
+            client.send_document(
+                chat_id,
+                "TruthLens-Analytics-Brief.pdf",
+                pdf_bytes,
+                caption="📑 TruthLens Analytics Brief (A4 PDF)",
+                mime_type="application/pdf",
+            )
+            return
         client.answer_callback_query(cb_id)
+        if act == "meth":
+            text, kb = fmt.format_methodology(svc.fetch_system_methodology())
+            client.send_message(chat_id, text, reply_markup=kb)
+            return
+        if act == "upload":
+            client.send_message(
+                chat_id,
+                "📤 <b>Media / File Verification</b>\n"
+                "Send any photo, video, audio file, PDF, DOCX, DOC, CSV, TSV, TXT, MD, or JSON (≤20 MB) directly in this chat.\n"
+                "<i>Tip: Add a caption for extra context!</i>",
+            )
+            return
+        if act == "live":
+            sess.awaiting = "live_start"
+            client.send_message(
+                chat_id,
+                "📡 <b>Live Investigation Engine</b>\nSend a claim ID (<code>clm-...</code>) or breaking headline to monitor live sources &amp; Story AI chat (or /cancel):",
+            )
+            return
         if act == "checklast":
             last = sess.extra.get("last_text_check") or ""
             if last:

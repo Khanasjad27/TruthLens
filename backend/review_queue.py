@@ -268,7 +268,8 @@ def list_unclaimed_news(viewer_id: str | None = None, sync_live: bool = False) -
         rows = session.run(
             """
             MATCH (n:UnclaimedNews)
-            OPTIONAL MATCH (u:AppUser)-[v:VOTED_NEWS]->(n)
+            OPTIONAL MATCH (u)-[v:VOTED_NEWS]->(n)
+            WHERE u IS NULL OR u:AppUser OR u:TelegramVoter
             WITH n,
                  collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
                      user_id: u.id,
@@ -317,7 +318,8 @@ def get_news_item(news_id: str, viewer_id: str | None = None) -> dict[str, Any] 
         rec = session.run(
             """
             MATCH (n:UnclaimedNews {id: $news_id})
-            OPTIONAL MATCH (u:AppUser)-[v:VOTED_NEWS]->(n)
+            OPTIONAL MATCH (u)-[v:VOTED_NEWS]->(n)
+            WHERE u IS NULL OR u:AppUser OR u:TelegramVoter
             WITH n,
                  collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
                      user_id: u.id,
@@ -443,6 +445,112 @@ def submit_evidence(
             now=now,
         )
     updated = get_news_item(news_id, viewer_id=user["id"])
+    if not updated:
+        raise ValueError("Unclaimed news item not found.")
+    return updated
+
+
+def cast_telegram_vote(news_id: str, chat_id: str, voter_name: str, vote: str) -> dict[str, Any]:
+    """Allow Telegram users to vote on unclaimed news items without requiring web login."""
+    clean_vote = (vote or "").strip().lower()
+    if clean_vote not in VALID_VOTES:
+        raise ValueError("Invalid vote choice.")
+    voter_id = f"tg:{str(chat_id).strip()}"
+    display_name = (" ".join((voter_name or "").split()).strip() or "Telegram User")[:60]
+    now = _now()
+    with neo4j_driver.session() as session:
+        exists = session.run("MATCH (n:UnclaimedNews {id: $news_id}) RETURN n LIMIT 1", news_id=news_id).single()
+        if not exists:
+            raise ValueError("Unclaimed news item not found.")
+        session.run(
+            """
+            MERGE (u:TelegramVoter {id: $user_id})
+            SET u.name = $user_name
+            WITH u
+            MATCH (n:UnclaimedNews {id: $news_id})
+            MERGE (u)-[v:VOTED_NEWS]->(n)
+            SET v.vote = $vote, v.updated_at = $now
+            SET n.updated_at = $now
+            """,
+            user_id=voter_id,
+            user_name=display_name,
+            news_id=news_id,
+            vote=clean_vote,
+            now=now,
+        )
+    updated = get_news_item(news_id, viewer_id=voter_id)
+    if not updated:
+        raise ValueError("Unclaimed news item not found.")
+    return updated
+
+
+def submit_telegram_evidence(
+    news_id: str,
+    chat_id: str,
+    author_name: str,
+    summary: str,
+    source_url: str = "",
+    stance: str = "context",
+    topic: str = "",
+) -> dict[str, Any]:
+    """Allow Telegram contributors to attach evidence on unclaimed news without web login."""
+    clean_summary = " ".join((summary or "").split()).strip()
+    if len(clean_summary) < 12:
+        raise ValueError("Please provide at least 12 characters describing your evidence.")
+    if len(clean_summary) > 3000:
+        raise ValueError("Evidence text must be under 3000 characters.")
+    clean_stance = (stance or "context").strip().lower()
+    if clean_stance not in VALID_STANCES:
+        raise ValueError("Invalid evidence stance.")
+    clean_url = _safe_url(source_url) if source_url else ""
+    clean_topic = (" ".join((topic or "").split()).strip())[:80]
+
+    uid_part = f"tg:{str(chat_id).strip()}"
+    display_name = (" ".join((author_name or "").split()).strip() or "Telegram Contributor")[:60]
+    ev_id = f"jev_{hashlib.sha256(f'{news_id}:{uid_part}:{time.time_ns()}'.encode()).hexdigest()[:14]}"
+    now = _now()
+    with neo4j_driver.session() as session:
+        exists = session.run(
+            "MATCH (n:UnclaimedNews {id: $news_id}) RETURN n.headline AS headline, n.topic AS topic LIMIT 1",
+            news_id=news_id,
+        ).single()
+        if not exists:
+            raise ValueError("Unclaimed news item not found.")
+        final_topic = clean_topic or str(exists["topic"] or "General")
+        session.run(
+            """
+            MERGE (u:TelegramVoter {id: $user_id})
+            SET u.name = $author_name
+            WITH u
+            MATCH (n:UnclaimedNews {id: $news_id})
+            CREATE (e:JournalistEvidence {
+                id: $ev_id,
+                news_id: $news_id,
+                topic: $topic,
+                summary: $summary,
+                source_url: $source_url,
+                stance: $stance,
+                author_id: $user_id,
+                author_name: $author_name,
+                author_badge: 'Telegram Contributor',
+                author_org: 'Telegram Bot',
+                created_at: $now
+            })
+            CREATE (u)-[:SUBMITTED_EVIDENCE]->(e)
+            CREATE (e)-[:EVIDENCE_FOR]->(n)
+            SET n.updated_at = $now
+            """,
+            user_id=uid_part,
+            news_id=news_id,
+            ev_id=ev_id,
+            topic=final_topic,
+            summary=clean_summary,
+            source_url=clean_url,
+            stance=clean_stance,
+            author_name=display_name,
+            now=now,
+        )
+    updated = get_news_item(news_id, viewer_id=uid_part)
     if not updated:
         raise ValueError("Unclaimed news item not found.")
     return updated

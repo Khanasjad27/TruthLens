@@ -66,11 +66,20 @@ def _require_professional_reviewer(request: Request, response: Response) -> dict
     return user
 
 
+def _optional_authenticated_user(request: Request, response: Response) -> dict[str, Any] | None:
+    try:
+        claims = _require_authenticated_claims(request, response)
+        return auth_svc.get_user_by_id(claims["sub"])
+    except HTTPException:
+        return None
+
+
 @user_router.get("/items")
-def list_review_queue_items(request: Request, response: Response, sync_live: bool = True):
-    user = _require_professional_reviewer(request, response)
-    items = rq_svc.list_unclaimed_news(viewer_id=user["id"], sync_live=sync_live)
-    return {"items": items, "count": len(items)}
+def list_review_queue_items(request: Request, response: Response, sync_live: bool = False):
+    user = _optional_authenticated_user(request, response)
+    viewer_id = user["id"] if user else None
+    items = rq_svc.list_unclaimed_news(viewer_id=viewer_id, sync_live=bool(sync_live and user))
+    return {"items": items, "count": len(items), "can_contribute": bool(user)}
 
 
 @user_router.post("/refresh-live")
