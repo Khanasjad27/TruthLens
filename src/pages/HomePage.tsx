@@ -252,10 +252,10 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="flex flex-wrap items-center gap-4">
                 <button
                   type="button"
-                  onClick={() => setPage('auth')}
+                  onClick={() => setPage('dashboard')}
                   className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] px-8 py-3.5 text-[14px] font-medium transition-all cursor-pointer"
                 >
-                  <span>{tr('Continue to your account')}</span>
+                  <span>{tr('Explore the platform')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
 
