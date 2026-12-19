@@ -481,9 +481,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     </>
                   ) : currentUser.is_journalist ? (
                     <>
-                      <span>{currentUser.role || tr('General Citizen')}</span>
+                      <span>{currentUser.role || tr('Professional Journalist')}</span>
                       <span className="text-xs text-rose-600 dark:text-rose-400 font-normal">
-                        ({tr('Pending admin verification')})
+                        ({tr('Badge pending admin review')})
                       </span>
                     </>
                   ) : (

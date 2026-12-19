@@ -397,7 +397,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                             </div>
                             <p className="text-[11.5px] text-[var(--ln-muted)] mt-0.5">
                               {isJournalist
-                                ? tr('Submitted credentials go to TruthLens Admin for review & profession badge approval.')
+                                ? tr('Grants Professional Journalist access right away; credentials also go to Admin for profession badge approval.')
                                 : tr('Default account grants immediate General Citizen access.')}
                             </p>
                           </div>
@@ -666,6 +666,27 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     </>
                   )}
                 </p>
+
+                {mode === 'signin' && (
+                  <div className="rounded-xl border border-[#14E6B8]/30 bg-[#14E6B8]/8 px-3.5 py-2.5 text-[12px] text-[var(--ln-body)] flex items-start gap-2.5">
+                    <BadgeCheck className="w-4 h-4 text-[var(--ln-accent)] shrink-0 mt-0.5" />
+                    <div className="leading-snug">
+                      <span className="font-semibold text-[var(--ln-heading)]">{tr('Note:')} </span>
+                      {tr('To register as a journalist, click')}{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          switchMode('register');
+                          setIsJournalist(true);
+                        }}
+                        className="font-semibold text-[var(--ln-accent)] hover:underline cursor-pointer"
+                      >
+                        {tr('Create account')}
+                      </button>{' '}
+                      {tr('and continue registration with the "Register as a Journalist" option enabled.')}
+                    </div>
+                  </div>
+                )}
               </div>
           </div>
         </div>

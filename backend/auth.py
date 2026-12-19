@@ -465,19 +465,24 @@ def register_local_user(
                 raise ValueError("An account with this email already exists. Try signing in instead.")
 
             _ensure_default_roles_in_session(session, now)
-            citizen_rec = session.run(
-                "MATCH (r:AppRole) WHERE r.id = 'role_general_citizen' OR toLower(r.name) = 'general citizen' RETURN r LIMIT 1"
+            target_role_id = "role_professional_journalist" if is_journalist else "role_general_citizen"
+            target_role_name = "professional journalist" if is_journalist else "general citizen"
+            fallback_spec = _DEFAULT_ROLE_SPECS[1] if is_journalist else _DEFAULT_ROLE_SPECS[0]
+            role_rec = session.run(
+                "MATCH (r:AppRole) WHERE r.id = $rid OR toLower(r.name) = $rname RETURN r LIMIT 1",
+                rid=target_role_id,
+                rname=target_role_name,
             ).single()
-            citizen_role = _parse_role_node(citizen_rec["r"]) if citizen_rec else dict(_DEFAULT_ROLE_SPECS[0])
+            assigned_role = _parse_role_node(role_rec["r"]) if role_rec else dict(fallback_spec)
 
             secret_payload = {
                 "email": clean_email,
                 "provider": "local",
                 "google_sub": "",
                 "avatar_url": "",
-                "role": citizen_role["name"],
-                "assigned_role_id": citizen_role["id"],
-                "allowed_features": list(citizen_role["features"]),
+                "role": assigned_role["name"],
+                "assigned_role_id": assigned_role["id"],
+                "allowed_features": list(assigned_role["features"]),
                 "account_status": "active",
                 "is_journalist": bool(is_journalist),
                 "professional_verified": professional_verified,
@@ -519,14 +524,14 @@ def register_local_user(
                 enc_profile=enc_profile,
                 now=now,
             ).single()
-            if citizen_role.get("id"):
+            if assigned_role.get("id"):
                 session.run(
                     """
                     MATCH (u:AppUser {id: $uid}), (r:AppRole {id: $rid})
                     MERGE (u)-[:HAS_ROLE]->(r)
                     """,
                     uid=user_id,
-                    rid=citizen_role["id"],
+                    rid=assigned_role["id"],
                 )
     return _public_user(rec["u"])
 
@@ -1167,10 +1172,29 @@ def admin_execute_user_action(
     return {"affected": affected, "action": action, "users": admin_list_users()}
 
 
+def _env_var(name: str) -> str:
+    val = (os.getenv(name) or "").strip()
+    if val:
+        return val
+    try:
+        from dotenv import dotenv_values
+
+        here = Path(__file__).resolve().parent
+        for env_path in (here / ".env", here.parent / ".env"):
+            if env_path.exists():
+                loaded = dotenv_values(env_path)
+                cand = str(loaded.get(name) or "").strip()
+                if cand:
+                    return cand
+    except Exception:
+        pass
+    return ""
+
+
 def google_oauth_config(origin_url: str = "") -> dict[str, str]:
-    client_id = (os.getenv("GOOGLE_CLIENT_ID") or os.getenv("GOOGLE_OAUTH_CLIENT_ID") or "").strip()
-    client_secret = (os.getenv("GOOGLE_CLIENT_SECRET") or os.getenv("GOOGLE_OAUTH_CLIENT_SECRET") or "").strip()
-    explicit_redirect = (os.getenv("GOOGLE_REDIRECT_URI") or "").strip()
+    client_id = _env_var("GOOGLE_CLIENT_ID") or _env_var("GOOGLE_OAUTH_CLIENT_ID")
+    client_secret = _env_var("GOOGLE_CLIENT_SECRET") or _env_var("GOOGLE_OAUTH_CLIENT_SECRET")
+    explicit_redirect = _env_var("GOOGLE_REDIRECT_URI")
     base_origin = (origin_url or "http://localhost:3000").rstrip("/")
     redirect_uri = explicit_redirect or f"{base_origin}/api/auth/google/callback"
     return {
