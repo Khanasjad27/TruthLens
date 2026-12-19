@@ -314,6 +314,9 @@ export interface HumanReviewDecision {
   selectedDispatchChannels: string[];
 }
 
+export type AgentKey = 'detect' | 'review' | 'trace' | 'spread' | 'evidence' | 'narrative';
+export type AgentTimings = Partial<Record<AgentKey, number>>;
+
 export interface IncidentClaim {
   id: string;
   title: string;
@@ -333,6 +336,11 @@ export interface IncidentClaim {
   pipelineStartedAt?: string;
   pipelineFinishedAt?: string;
   totalElapsedSeconds: number;
+  /**
+   * Seconds each agent took on this claim, as measured by the pipeline (absent for claims
+   * processed before timings were saved).
+   */
+  agentTimings?: AgentTimings;
   /** Real audit events written to Neo4j by each agent, oldest first. */
   auditTrail?: Array<{ action: string; details: string; timestamp: string }>;
 }

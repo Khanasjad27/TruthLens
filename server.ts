@@ -333,6 +333,13 @@ function toIncident(c: Record<string, any>): IncidentClaim {
   } catch {
     /* keep [] */
   }
+  // Seconds each agent took, saved on the claim by the pipeline (timing_<agent>).
+  const agentTimings: NonNullable<IncidentClaim['agentTimings']> = {};
+  for (const k of ['detect', 'review', 'trace', 'spread', 'evidence', 'narrative'] as const) {
+    const v = Number(c[`timing_${k}`]);
+    if (Number.isFinite(v) && v >= 0) agentTimings[k] = v;
+  }
+  const agentTotal = Math.round(Object.values(agentTimings).reduce((a, b) => a + (b ?? 0), 0) * 10) / 10;
   const ragDrafter: IncidentClaim['ragDrafter'] = ranNarrative
     ? {
         // The evidence the Narrative Drafter actually relied on for this claim.
@@ -383,7 +390,8 @@ function toIncident(c: Record<string, any>): IncidentClaim {
     claimText,
     category: (c.category as IncidentClaim['category']) || 'other',
     currentStage: stage,
-    totalElapsedSeconds: 0,
+    totalElapsedSeconds: agentTotal,
+    agentTimings: Object.keys(agentTimings).length ? agentTimings : undefined,
     stageProgress: stageProgressFor(stage),
     auditTrail: audit,
     ingestion: {

@@ -2,10 +2,9 @@ import React from 'react';
 import {
   ArrowRight,
   Play,
-  Crosshair,
-  Share2,
-  BarChart3,
-  Layers,
+  Radar,
+  Network,
+  TrendingUp,
 } from 'lucide-react';
 import { MainAppPage, type AuthUser } from '../types';
 import { FeedNavbar } from '../components/FeedNavbar';
@@ -131,35 +130,40 @@ export const HomePage: React.FC<HomePageProps> = ({
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const pipelineModules: Array<{
-    id: MainAppPage;
+  const heroStats: Array<{ value: string; label: string }> = [
+    { value: '20/20', label: 'Detector Accuracy' },
+    { value: '81', label: 'Automated Tests Pass' },
+    { value: '4 Agents', label: 'Autonomous State Graph' },
+    { value: 'SHA-256', label: 'Tamper-Evident Chain' },
+  ];
+
+  const globeCallouts: Array<{
+    page: MainAppPage;
     title: string;
     subtitle: string;
     icon: React.ReactNode;
+    position: string;
   }> = [
     {
-      id: 'live_claims',
-      title: 'Claim detection',
-      subtitle: 'Spot misleading claims early',
-      icon: <Crosshair className="w-[18px] h-[18px] text-[var(--ln-accent)]" />,
+      page: 'live_claims',
+      title: 'Detector Agent',
+      subtitle: 'Scores severity & routes 9+ claims',
+      icon: <Radar className="w-[18px] h-[18px]" />,
+      position: 'top-6 right-0 lg:-right-2',
     },
     {
-      id: 'investigation',
-      title: 'Origin tracing',
-      subtitle: 'Trace where a rumour started',
-      icon: <Share2 className="w-[18px] h-[18px] text-[var(--ln-accent)]" />,
+      page: 'investigation',
+      title: 'Origin Tracer',
+      subtitle: 'Neo4j earliest sighting graph',
+      icon: <Network className="w-[18px] h-[18px]" />,
+      position: 'top-1/2 -translate-y-1/2 right-0 lg:-right-4',
     },
     {
-      id: 'spread_intelligence',
-      title: 'Spread intelligence',
-      subtitle: 'See how fast a story is moving',
-      icon: <BarChart3 className="w-[18px] h-[18px] text-[var(--ln-accent)]" />,
-    },
-    {
-      id: 'evidence_review',
-      title: 'Evidence review',
-      subtitle: 'Check sources against fact-checks',
-      icon: <Layers className="w-[18px] h-[18px] text-[var(--ln-accent)]" />,
+      page: 'spread_intelligence',
+      title: 'Spread & RAG',
+      subtitle: 'Explainable R0 & cited drafts',
+      icon: <TrendingUp className="w-[18px] h-[18px]" />,
+      position: 'bottom-16 right-2 lg:right-0',
     },
   ];
 
@@ -193,47 +197,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   ];
 
   return (
-    <div className="min-h-screen hero-atmosphere text-[var(--ln-heading)] relative overflow-x-hidden flex flex-col">
-      {/* Dark sculpted horizon wave curves behind the hero and globe */}
-      <div
-        className={`ln-wave pointer-events-none absolute inset-x-0 top-[200px] h-[420px] overflow-hidden transition-opacity duration-700 ease-out ${
-          introHidden ? 'opacity-0' : 'opacity-100'
-        }`}
-        aria-hidden="true"
-      >
-        <svg viewBox="0 0 1440 420" preserveAspectRatio="none" className="w-full h-full">
-          <defs>
-            <linearGradient id="tlWaveDeep" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" style={{ stopColor: 'var(--ln-wave-a)' }} stopOpacity="0.35" />
-              <stop offset="48%" style={{ stopColor: 'var(--ln-wave-b)' }} stopOpacity="0.88" />
-              <stop offset="100%" style={{ stopColor: 'var(--ln-wave-c)' }} stopOpacity="0.65" />
-            </linearGradient>
-            <linearGradient id="tlWaveCrest" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#14E6B8" stopOpacity="0" />
-              <stop offset="55%" stopColor="#38BDF8" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#14E6B8" stopOpacity="0.06" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M0,210 C290,155 510,275 840,175 C1110,95 1280,220 1440,145 L1440,420 L0,420 Z"
-            fill="url(#tlWaveDeep)"
-          />
-          <path
-            d="M0,255 C340,295 620,150 930,220 C1160,272 1320,175 1440,205"
-            fill="none"
-            stroke="url(#tlWaveCrest)"
-            strokeWidth="1.5"
-          />
-          <path
-            d="M0,305 C390,220 710,320 1050,245 C1240,202 1350,255 1440,225"
-            fill="none"
-            stroke="url(#tlWaveCrest)"
-            strokeWidth="1"
-            opacity="0.65"
-          />
-        </svg>
-      </div>
-
+    <div className="min-h-screen hero-atmosphere hero-flat text-[var(--ln-heading)] relative overflow-x-hidden flex flex-col">
       {/* Top Navigation */}
       <FeedNavbar
         onSelectPage={setPage}
@@ -242,55 +206,90 @@ export const HomePage: React.FC<HomePageProps> = ({
         introHidden={introHidden}
       />
 
-      <main className="relative z-10 max-w-[1320px] w-full mx-auto px-5 sm:px-8 flex-1">
-        {/* Viewport 1: Exact Reference Image 1 Hero Composition */}
+      <main className="relative z-10 max-w-[1280px] w-full mx-auto px-6 flex-1">
+        {/* Viewport 1: hero */}
         <div className="min-h-[calc(100vh-76px)] flex flex-col justify-center py-6 sm:py-8">
-          <section className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-4">
-            {/* Left Typography + CTAs */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-6">
+            {/* Left editorial column */}
             <div
-              className={`lg:col-span-6 space-y-5 ${
+              className={`lg:col-span-6 flex flex-col gap-6 z-10 ${
                 introHidden
                   ? 'opacity-0 translate-y-2 pointer-events-none'
                   : 'opacity-100 translate-y-0 transition-[opacity,transform] duration-[1100ms] ease-out'
               }`}
             >
-              <h1 className="text-[42px] sm:text-[54px] xl:text-[62px] font-bold leading-[1.05] tracking-[-0.025em] text-[var(--ln-heading)]">
-                {tr('See the story behind')}
+              <div className="inline-flex items-center gap-2 self-start rounded-full bg-[var(--bg-surface)] border border-[var(--ln-line)] px-4 py-1.5 shadow-sm">
+                <span className="inline-block w-2.5 h-2.5 rounded-full bg-[var(--brand-orange)]" aria-hidden="true" />
+                <span className="text-[12px] font-medium tracking-[0.2px] text-[var(--ln-body)]">
+                  {tr('Misinformation Intelligence Platform')}
+                </span>
+              </div>
+
+              <h1 className="font-display text-[34px] leading-[38px] sm:text-[48px] sm:leading-[54px] xl:text-[64px] xl:leading-[68px] font-bold tracking-[-0.03em] text-[var(--ln-heading)] text-balance">
+                {tr('We Trace Claims')}
                 <br />
-                {tr('the')} <span className="text-[var(--ln-accent)]">{tr('signal.')}</span>
+                <span className="text-[var(--ln-accent)]">{tr('Before They Spread')}</span>
               </h1>
 
-              <p className="text-[16px] sm:text-[17.5px] leading-[1.6] text-[var(--ln-body)] max-w-[505px] font-normal">
+              <p className="text-[16px] sm:text-[17px] leading-[26px] text-[var(--ln-body)] max-w-[520px] font-normal text-pretty">
                 {tr('Follow how a rumour spreads, check the evidence behind it, and trace where it started.')}
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-3.5">
+              <div
+                aria-label="TruthLens at a glance"
+                className="grid grid-cols-2 sm:grid-cols-4 max-w-[600px] border-t border-[var(--ln-line)] pt-5 divide-x divide-[var(--ln-line)]"
+              >
+                {heroStats.map((stat) => (
+                  <div key={stat.value} className="px-3 first:pl-0">
+                    <div className="font-display text-[19px] whitespace-nowrap font-semibold leading-tight text-[var(--ln-heading)]">
+                      {stat.value}
+                    </div>
+                    <div className="text-[13px] leading-snug text-[var(--ln-muted)] mt-1">{tr(stat.label)}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4">
                 <button
                   type="button"
-                  onClick={() => setPage(currentUser ? 'dashboard' : 'auth')}
-                  className="px-6 py-3 rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] text-[#04211A] font-semibold text-[14.5px] inline-flex items-center gap-2.5 shadow-[0_10px_28px_-6px_rgba(20,230,184,0.45)] transition-all cursor-pointer"
+                  onClick={() => setPage('auth')}
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] px-8 py-3.5 text-[14px] font-medium transition-all cursor-pointer"
                 >
-                  <span>{tr('Explore the platform')}</span>
+                  <span>{tr('Continue to your account')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
-
-                
 
                 <button
                   type="button"
                   onClick={() => scrollTo('methodology')}
-                  className="px-5 py-3 rounded-lg border border-[var(--ln-line-strong)] bg-[var(--ln-chip)] hover:bg-[var(--ln-chip-hover)] text-[var(--ln-heading)] font-medium text-[14.5px] inline-flex items-center gap-2.5 backdrop-blur-md transition-all cursor-pointer"
+                  className="group inline-flex items-center gap-3 rounded-full px-3 py-2 text-[var(--ln-heading)] hover:text-[var(--ln-accent)] transition-colors cursor-pointer"
                 >
-                  <span className="w-5 h-5 rounded-full bg-[var(--ln-line)] flex items-center justify-center">
-                    <Play className="w-2.5 h-2.5 text-[var(--ln-accent)] fill-[var(--ln-accent)] ml-0.5" />
+                  <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[var(--bg-surface)] border border-[var(--ln-line)] text-[var(--ln-accent)] shadow-sm">
+                    <Play className="w-4 h-4 fill-current ml-0.5" />
                   </span>
-                  <span>{tr('View methodology')}</span>
+                  <span className="text-[14px] font-medium">{tr('View methodology')}</span>
                 </button>
               </div>
             </div>
 
-            {/* Right Interactive 3D Crystal Globe */}
-            <div className="lg:col-span-6 flex items-center justify-center lg:justify-end relative">
+            {/* Right: 3D globe stage with orbit rings */}
+            <div className="lg:col-span-6 relative stage-3d flex items-center justify-center min-h-[360px] lg:min-h-[520px]">
+              <div
+                className={`absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-700 ${
+                  introHidden ? 'opacity-0' : 'opacity-100'
+                }`}
+                aria-hidden="true"
+              >
+                <div className="w-[320px] h-[320px] sm:w-[420px] sm:h-[420px] rounded-full border border-[rgba(var(--brand-orange-rgb),0.4)] orbit-ring-1" />
+              </div>
+              <div
+                className={`absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-700 ${
+                  introHidden ? 'opacity-0' : 'opacity-100'
+                }`}
+                aria-hidden="true"
+              >
+                <div className="w-[270px] h-[270px] sm:w-[350px] sm:h-[350px] rounded-full border border-[var(--ln-line-strong)] orbit-ring-2" />
+              </div>
               <div
                 ref={globeWrapRef}
                 style={globeIntroStyle}
@@ -298,47 +297,50 @@ export const HomePage: React.FC<HomePageProps> = ({
                   introHidden ? 'pointer-events-none' : ''
                 }`}
               >
-                <div
-                  className="pointer-events-none absolute w-[360px] h-[360px] rounded-full bg-[#14E6B8]/12 blur-[75px]"
-                  aria-hidden="true"
-                />
                 <Globe3D revolving />
+              </div>
+
+              {/* Floating labels around the globe */}
+              <div
+                className={`hidden sm:block transition-opacity duration-700 ${
+                  introHidden ? 'opacity-0 pointer-events-none' : 'opacity-100'
+                }`}
+              >
+                <div className="absolute top-10 left-0 z-20 hidden xl:flex items-center gap-3 rounded-lg glass-surface border border-[var(--ln-line)] px-4 py-2.5 shadow-sm pointer-events-none">
+                  <span className="inline-block w-2 h-2 rounded-full bg-[var(--brand-orange)]" aria-hidden="true" />
+                  <div className="flex flex-col">
+                    <span className="font-mono text-[12px] text-[var(--ln-heading)]">{tr('LIVE NEWS INGEST')}</span>
+                    <span className="text-[12px] text-[var(--ln-muted)]">
+                      {tr('NewsAPI • YouTube v3 • Hindi & Marathi RSS')}
+                    </span>
+                  </div>
+                </div>
+                {globeCallouts.map((c) => (
+                  <button
+                    key={c.title}
+                    type="button"
+                    onClick={() => setPage(c.page)}
+                    className={`absolute z-20 flex items-center gap-3 max-w-[260px] text-left rounded-lg glass-surface border border-[var(--ln-line)] p-3 shadow-sm hover:-translate-y-1 hover:border-[var(--accent-primary)] transition-transform cursor-pointer ${c.position}`}
+                  >
+                    <span className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-[var(--accent-tint)] text-[var(--ln-accent)] shrink-0">
+                      {c.icon}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-display text-[15px] font-semibold text-[var(--ln-heading)]">
+                        {tr(c.title)}
+                      </span>
+                      <span className="block text-[12.5px] leading-snug text-[var(--ln-muted)]">
+                        {tr(c.subtitle)}
+                      </span>
+                    </span>
+                    <ArrowRight className="w-4 h-4 text-[var(--ln-muted)] shrink-0" />
+                  </button>
+                ))}
               </div>
             </div>
           </section>
 
-          {/* 4-Column Horizontal Feature Strip */}
-          <section
-            aria-label="Core Intelligence Modules"
-            className={`mt-6 hero-glass-card rounded-xl px-3 sm:px-5 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-[var(--ln-line)] ${
-              introHidden
-                ? 'opacity-0 pointer-events-none'
-                : 'opacity-100 transition-opacity duration-[1100ms] ease-out'
-            }`}
-          >
-            {pipelineModules.map((mod) => (
-              <button
-                key={mod.id}
-                type="button"
-                onClick={() => setPage(mod.id)}
-                className="group flex items-start gap-3.5 px-4 py-2 text-left rounded-lg lg:rounded-none hover:bg-[var(--ln-hover)] transition-colors cursor-pointer"
-              >
-                <div className="w-9 h-9 rounded-full bg-[#14E6B8]/10 border border-[#14E6B8]/30 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[#14E6B8]/20 transition-colors">
-                  {mod.icon}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[14.5px] font-semibold text-[var(--ln-heading)] group-hover:text-[var(--ln-accent)] transition-colors">
-                    {tr(mod.title)}
-                  </div>
-                  <div className="text-[12.5px] leading-snug text-[var(--ln-muted)] mt-0.5">
-                    {tr(mod.subtitle)}
-                  </div>
-                </div>
-              </button>
-            ))}
-          </section>
-
-          {/* 3-Column Glass Card Row */}
+          {/* 3-column capability cards */}
           <section
             className={`mt-5 grid grid-cols-1 md:grid-cols-3 gap-5 ${
               introHidden
@@ -351,14 +353,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                 key={card.title}
                 type="button"
                 onClick={() => setPage(card.page)}
-                className="group hero-glass-card rounded-xl px-6 py-5 flex items-center gap-5 text-left hover:border-[#14E6B8]/40 transition-all cursor-pointer"
+                className="group tilt-card rounded-lg bg-[var(--bg-surface)] border border-[var(--ln-line)] px-6 py-5 flex items-center gap-5 text-left shadow-sm cursor-pointer"
               >
                 {card.graphic}
                 <div className="min-w-0">
-                  <h2 className="text-[17px] font-semibold text-[var(--ln-heading)] group-hover:text-[var(--ln-accent)] transition-colors">
+                  <h2 className="font-display text-[18px] font-semibold text-[var(--ln-heading)] group-hover:text-[var(--ln-accent)] transition-colors">
                     {tr(card.title)}
                   </h2>
-                  <p className="text-[13px] leading-[1.5] text-[var(--ln-body)] mt-1.5">
+                  <p className="text-[14px] leading-[21px] text-[var(--ln-body)] mt-1.5">
                     {tr(card.description)}
                   </p>
                 </div>
@@ -367,39 +369,42 @@ export const HomePage: React.FC<HomePageProps> = ({
           </section>
         </div>
 
+        <section id="about" className="py-16 scroll-mt-20 border-t border-[var(--ln-line)]">
+          <div className="max-w-[760px]">
+            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--ln-accent)]">
+              {tr('About us')}
+            </span>
+            <h2 className="font-display text-[30px] sm:text-[36px] font-semibold tracking-tight text-[var(--ln-heading)] mt-3">
+              {tr('Built to slow down false claims')}
+            </h2>
+            <p className="text-[16px] leading-[27px] text-[var(--ln-body)] mt-4">
+              {tr(
+                'TruthLens is a multi-agent platform that helps analysts catch misleading claims early, trace where they started, and see how fast they are spreading. Every correction is grounded in published fact-checks and reviewed by a person before it goes out.',
+              )}
+            </p>
+          </div>
+        </section>
+
         <MethodologyWorkflow />
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-[var(--ln-line)] bg-[var(--ln-footer)]">
-        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--ln-muted)]">
-          <span>TruthLens</span>
-          <div className="flex items-center gap-6">
-            <button
-              type="button"
-              onClick={() => scrollTo('methodology')}
-              className="hover:text-[var(--ln-heading)] cursor-pointer"
-            >
-              {tr('Methodology')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPage('live_claims')}
-              className="hover:text-[var(--ln-accent)] cursor-pointer"
-            >
-              {tr('Live Claims')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPage('evidence_review')}
-              className="hover:text-[var(--ln-accent)] cursor-pointer"
-            >
-              {tr('Evidence Corpus')}
-            </button>
+      <footer className="relative z-10 border-t border-[var(--ln-line)] bg-[var(--page-bg)]">
+        <div className="max-w-[1280px] mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-[13px]">
+            <span className="font-display text-[16px] font-semibold text-[var(--ln-heading)]">
+              Truth<span className="text-[var(--ln-accent)]">Lens</span>
+            </span>
+            <span className="text-[var(--ln-muted)]">• {tr('Agentic Misinformation Detection & Provenance')}</span>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+            <span className="font-mono text-[12px] text-[var(--ln-muted)]">
+              {tr('81 Tests Passing • 20/20 Detector Accuracy • Hindi & Marathi')}
+            </span>
             <button
               type="button"
               onClick={() => setPage('admin')}
-              className="hover:text-[var(--ln-accent)] cursor-pointer"
+              className="font-mono text-[12px] text-[var(--ln-heading)] hover:text-[var(--ln-accent)] underline-offset-4 hover:underline cursor-pointer"
             >
               {tr('Django Admin')}
             </button>

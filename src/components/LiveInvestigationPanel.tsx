@@ -9,9 +9,7 @@ import {
   ExternalLink,
   FileSearch,
   HelpCircle,
-  Maximize2,
   MessageSquare,
-  Minimize2,
   Pause,
   Play,
   RefreshCw,
@@ -40,8 +38,6 @@ import {
 
 interface LiveInvestigationPanelProps {
   incident: IncidentClaim;
-  expanded: boolean;
-  onToggleExpand: () => void;
   onClose?: () => void;
   setPage?: (p: MainAppPage) => void;
 }
@@ -119,7 +115,7 @@ function renderInlineParts(line: string): React.ReactNode[] {
             href={lm[2]}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#14E6B8] hover:underline font-medium"
+            className="text-[var(--accent-primary)] hover:underline font-medium"
           >
             {lm[1]}
           </a>,
@@ -148,7 +144,7 @@ function renderChatBody(content: string): React.ReactNode {
         if (bulletMatch) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-1">
-              <span className="text-[#14E6B8] font-bold leading-5">•</span>
+              <span className="text-[var(--accent-primary)] font-bold leading-5">•</span>
               <span className="flex-1">{renderInlineParts(bulletMatch[1])}</span>
             </div>
           );
@@ -162,24 +158,22 @@ function renderChatBody(content: string): React.ReactNode {
 function badgeFor(vclass: LiveFinding['verification_classification']): { label: string; cls: string } {
   switch (vclass) {
     case 'officially_confirmed':
-      return { label: 'Official', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35' };
+      return { label: 'Official', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/35' };
     case 'contradicting':
-      return { label: 'Contradicts', cls: 'bg-rose-500/15 text-rose-400 border-rose-500/35' };
+      return { label: 'Contradicts', cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/35' };
     case 'unverified_social':
-      return { label: 'Unverified Social', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/35' };
+      return { label: 'Unverified Social', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/35' };
     case 'syndicated_duplicate':
       return { label: 'Syndicated', cls: 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-subtle)]' };
     case 'historical_context':
-      return { label: 'Fact Archive', cls: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/35' };
+      return { label: 'Fact Archive', cls: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 border-cyan-500/35' };
     default:
-      return { label: 'Supporting', cls: 'bg-[#14E6B8]/15 text-[#14E6B8] border-[#14E6B8]/35' };
+      return { label: 'Supporting', cls: 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)] border-[var(--accent-primary)]/35' };
   }
 }
 
 export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
   incident,
-  expanded,
-  onToggleExpand,
   onClose,
   setPage,
 }) => {
@@ -416,25 +410,25 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
   return (
     <aside
       aria-label="Live Investigation Intelligence Engine"
-      className="premium-card flex flex-col overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] max-h-[820px] xl:max-h-[calc(100vh-7.5rem)]"
+      className="premium-card flex flex-col overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)] max-h-[820px] xl:max-h-none xl:h-full"
     >
       {/* Single-Row Compact Header */}
       <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-sunken)]/60 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <span className="relative flex h-2 w-2 shrink-0">
             {(isSearching || session?.monitoring_enabled) && (
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#14E6B8] opacity-75" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-primary)] opacity-75" />
             )}
             <span
               className={`relative inline-flex rounded-full h-2 w-2 ${
-                connState === 'connected' ? 'bg-[#14E6B8]' : 'bg-amber-400'
+                connState === 'connected' ? 'bg-[var(--accent-primary)]' : 'bg-amber-400'
               }`}
             />
           </span>
           <span className="text-xs font-bold text-[var(--page-fg)] truncate">
             {tr('Live Investigation')}
           </span>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#14E6B8]/12 text-[#14E6B8] border border-[#14E6B8]/30 shrink-0">
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[var(--accent-primary)]/12 text-[var(--accent-primary)] border border-[var(--accent-primary)]/30 shrink-0">
             {isSearching ? 'Syncing…' : session?.monitoring_enabled ? 'Live · Auto 15s' : 'Paused'}
           </span>
         </div>
@@ -446,7 +440,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                 type="button"
                 onClick={handleToggleMonitoring}
                 title={session.monitoring_enabled ? 'Pause auto-refresh' : 'Resume auto-refresh'}
-                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[#14E6B8] hover:bg-[var(--bg-surface)] cursor-pointer transition-colors"
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-[var(--bg-surface)] cursor-pointer transition-colors"
               >
                 {session.monitoring_enabled ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               </button>
@@ -455,20 +449,12 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                 onClick={handleManualRefresh}
                 disabled={refreshing}
                 title="Refresh relevant sources now"
-                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[#14E6B8] hover:bg-[var(--bg-surface)] cursor-pointer disabled:opacity-50 transition-colors"
+                className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-[var(--bg-surface)] cursor-pointer disabled:opacity-50 transition-colors"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing || isSearching ? 'animate-spin text-[#14E6B8]' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing || isSearching ? 'animate-spin text-[var(--accent-primary)]' : ''}`} />
               </button>
             </>
           )}
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            title={expanded ? 'Compact width' : 'Expand panel'}
-            className="hidden xl:inline-flex p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[#14E6B8] hover:bg-[var(--bg-surface)] cursor-pointer transition-colors"
-          >
-            {expanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-          </button>
           {onClose && (
             <button
               type="button"
@@ -484,9 +470,9 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
 
       {/* Compact Real-Time Alert Strip */}
       {latestAlert && (
-        <div className="px-4 py-1.5 bg-[#14E6B8]/10 border-b border-[#14E6B8]/25 flex items-center justify-between gap-2 text-[11px] shrink-0">
+        <div className="px-4 py-1.5 bg-[var(--accent-primary)]/10 border-b border-[var(--accent-primary)]/25 flex items-center justify-between gap-2 text-[11px] shrink-0">
           <div className="flex items-center gap-1.5 min-w-0 truncate text-[var(--page-fg)]">
-            <Bell className="w-3 h-3 text-[#14E6B8] shrink-0" />
+            <Bell className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />
             <span className="truncate">{latestAlert.title}: {latestAlert.body}</span>
           </div>
           <button type="button" onClick={() => setLatestAlert(null)} className="text-[var(--text-muted)] cursor-pointer">
@@ -503,7 +489,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1">
-              <Clock className="w-3 h-3 text-[#14E6B8]" />
+              <Clock className="w-3 h-3 text-[var(--accent-primary)]" />
               Synced {session ? fmtTime(session.last_updated_at) : '—'}
             </span>
             {sourceUrl && (
@@ -511,7 +497,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                 href={sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-0.5 text-[#14E6B8] hover:underline"
+                className="inline-flex items-center gap-0.5 text-[var(--accent-primary)] hover:underline"
               >
                 <span>Source</span>
                 <ExternalLink className="w-2.5 h-2.5" />
@@ -520,7 +506,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
           </div>
 
           {formal?.completed ? (
-            <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
+            <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
               <ShieldCheck className="w-3 h-3" />
               Formal Verdict Ready
               {setPage && (
@@ -534,7 +520,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
               )}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-amber-400 font-medium">
+            <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-medium">
               <AlertTriangle className="w-3 h-3" />
               Preliminary · Formal pipeline pending
             </span>
@@ -559,7 +545,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
               onClick={() => setActiveTab(id)}
               className={`py-1.5 px-2 rounded-lg font-medium inline-flex items-center justify-center gap-1 cursor-pointer transition-colors truncate ${
                 activeTab === id
-                  ? 'bg-[var(--bg-surface)] text-[#14E6B8] border border-[#14E6B8]/30'
+                  ? 'bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/30'
                   : 'text-[var(--text-muted)] hover:text-[var(--page-fg)]'
               }`}
             >
@@ -573,7 +559,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
       {/* Scrollable Tab Content */}
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
         {error && (
-          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-400 flex items-center gap-2">
+          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-400 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -591,7 +577,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                     onClick={() => setCategoryFilter(tab.id)}
                     className={`px-2 py-0.5 rounded-md text-[11px] font-medium border cursor-pointer transition-colors ${
                       categoryFilter === tab.id
-                        ? 'bg-[#14E6B8]/15 text-[#14E6B8] border-[#14E6B8]/40'
+                        ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)] border-[var(--accent-primary)]/40'
                         : 'bg-[var(--bg-sunken)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--page-fg)]'
                     }`}
                   >
@@ -603,7 +589,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
 
             {isSearching && sortedFindings.length === 0 ? (
               <div className="rounded-xl border border-[var(--border-subtle)] p-6 text-center space-y-2">
-                <RefreshCw className="w-5 h-5 text-[#14E6B8] animate-spin mx-auto" />
+                <RefreshCw className="w-5 h-5 text-[var(--accent-primary)] animate-spin mx-auto" />
                 <div className="text-xs font-medium text-[var(--page-fg)]">
                   Searching live sources matching this headline…
                 </div>
@@ -623,7 +609,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                 return (
                   <article
                     key={item.finding_id}
-                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)]/45 p-3 space-y-1.5 hover:border-[#14E6B8]/40 transition-colors"
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)]/45 p-3 space-y-1.5 hover:border-[var(--accent-primary)]/40 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badge.cls}`}>
@@ -651,7 +637,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[#14E6B8] hover:underline font-medium shrink-0"
+                          className="inline-flex items-center gap-1 text-[var(--accent-primary)] hover:underline font-medium shrink-0"
                         >
                           <span>Open Source</span>
                           <ExternalLink className="w-3 h-3" />
@@ -670,10 +656,10 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
           <div className="space-y-2.5">
             {(
               [
-                ['Officially Confirmed', buckets.officially_confirmed, 'text-emerald-400', CheckCircle2],
-                ['Supporting', buckets.supporting, 'text-[#14E6B8]', FileSearch],
-                ['Contradicting / Debunks', buckets.contradicting, 'text-rose-400', ShieldAlert],
-                ['Unverified Social & Video', buckets.unverified_social, 'text-amber-400', AlertTriangle],
+                ['Officially Confirmed', buckets.officially_confirmed, 'text-emerald-700 dark:text-emerald-400', CheckCircle2],
+                ['Supporting', buckets.supporting, 'text-[var(--accent-primary)]', FileSearch],
+                ['Contradicting / Debunks', buckets.contradicting, 'text-rose-600 dark:text-rose-400', ShieldAlert],
+                ['Unverified Social & Video', buckets.unverified_social, 'text-amber-700 dark:text-amber-400', AlertTriangle],
               ] as const
             ).map(([title, items, colorCls, Icon]) => (
               <div
@@ -697,7 +683,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                           <strong>{f.publisher}:</strong> {f.headline}
                         </span>
                         {f.url && (
-                          <a href={f.url} target="_blank" rel="noopener noreferrer" className="text-[#14E6B8] shrink-0 mt-0.5">
+                          <a href={f.url} target="_blank" rel="noopener noreferrer" className="text-[var(--accent-primary)] shrink-0 mt-0.5">
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         )}
@@ -709,7 +695,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
             ))}
 
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-400">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
                 <HelpCircle className="w-3.5 h-3.5" />
                 Missing Information
               </div>
@@ -732,7 +718,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                   type="button"
                   disabled={chatSending || !session}
                   onClick={() => void handleSendChat(q)}
-                  className="px-2.5 py-1 rounded-full text-[11px] bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[#14E6B8]/50 text-[var(--page-fg)] cursor-pointer disabled:opacity-50"
+                  className="px-2.5 py-1 rounded-full text-[11px] bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/50 text-[var(--page-fg)] cursor-pointer disabled:opacity-50"
                 >
                   {q}
                 </button>
@@ -742,7 +728,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)]/45 p-3 space-y-2.5 min-h-[220px] max-h-[360px] overflow-y-auto">
               {(!session?.chat_history || session.chat_history.length === 0) ? (
                 <div className="text-xs text-[var(--text-muted)] text-center py-8 space-y-1.5">
-                  <Sparkles className="w-4 h-4 text-[#14E6B8] mx-auto" />
+                  <Sparkles className="w-4 h-4 text-[var(--accent-primary)] mx-auto" />
                   <p>Ask questions grounded strictly in retrieved sources for this story.</p>
                 </div>
               ) : (
@@ -751,7 +737,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                     key={m.msg_id}
                     className={`rounded-xl px-3 py-2 text-xs leading-relaxed ${
                       m.role === 'user'
-                        ? 'ml-8 bg-[#14E6B8]/15 border border-[#14E6B8]/35 text-[var(--page-fg)]'
+                        ? 'ml-8 bg-[var(--accent-primary)]/15 border border-[var(--accent-primary)]/35 text-[var(--page-fg)]'
                         : 'mr-4 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--page-fg)]'
                     }`}
                   >
@@ -764,7 +750,7 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                             href={c.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[10.5px] text-[#14E6B8] hover:underline"
+                            className="inline-flex items-center gap-1 text-[10.5px] text-[var(--accent-primary)] hover:underline"
                           >
                             <span>[{idx + 1}] {c.label.slice(0, 30)}</span>
                             <ExternalLink className="w-2.5 h-2.5" />
@@ -791,12 +777,12 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                 onChange={(e) => setChatInput(e.target.value)}
                 disabled={chatSending || !session}
                 placeholder="Ask about this breaking news…"
-                className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--bg-sunken)] border border-[var(--border-subtle)] text-xs text-[var(--page-fg)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#14E6B8]"
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--bg-sunken)] border border-[var(--border-subtle)] text-xs text-[var(--page-fg)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
               />
               <button
                 type="submit"
                 disabled={chatSending || !chatInput.trim() || !session}
-                className="px-3 py-2 rounded-xl bg-[#14E6B8] hover:bg-[#2FF3C8] text-[#04211A] text-xs font-semibold cursor-pointer disabled:opacity-45"
+                className="px-3 py-2 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-xs font-semibold cursor-pointer disabled:opacity-45"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
@@ -812,8 +798,8 @@ export const LiveInvestigationPanel: React.FC<LiveInvestigationPanelProps> = ({
                 <span
                   className={`w-2.5 h-2.5 rounded-full absolute -left-5 top-1 border-2 ${
                     idx === (session?.timeline.length || 1) - 1
-                      ? 'bg-[#14E6B8] border-[#050D12]'
-                      : 'bg-[var(--bg-surface)] border-[#14E6B8]'
+                      ? 'bg-[var(--accent-primary)] border-[var(--page-bg)]'
+                      : 'bg-[var(--bg-surface)] border-[var(--accent-primary)]'
                   }`}
                 />
                 <div className="text-[10.5px] font-mono-code text-[var(--text-muted)]">

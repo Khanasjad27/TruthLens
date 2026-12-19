@@ -14,7 +14,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 const THEME_STORAGE_KEY = 'truthlens_v3_theme';
 
 const defaultThemeContext: ThemeContextType = {
-  theme: 'dark',
+  theme: 'light',
   toggleTheme: () => {},
   setTheme: () => {},
   uiTransition: 'kinetic',
@@ -30,14 +30,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [theme, setThemeState] = useState<AppTheme>(() => {
     try {
       // Remove legacy storage key so browsers from earlier UI iterations do not
-      // force light mode over the new midnight-teal TruthLens design.
+      // override the current Gallery/Obsidian design.
       localStorage.removeItem('containment_theme');
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
       if (saved === 'light' || saved === 'dark') return saved;
     } catch {
       // ignore storage errors
     }
-    return 'dark';
+    return 'light';
   });
 
   const [uiTransition, setUITransitionState] = useState<UITransitionMode>(() => {

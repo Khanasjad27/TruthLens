@@ -2,97 +2,134 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * TruthLens theme — "Gallery" light / "Obsidian" dark.
+ * Tokens come from the Stitch design (stitch_truthlens_3d_web_experience):
+ *   light  primary #C43E00 on #F7F6F4, ink #0F1720, muted #525B66
+ *   dark   primary #FFB59C on #0F1720, text #F2F0EC
+ *   fonts  IBM Plex Serif (display + body) / Space Mono (data)
+ * Indic scripts fall back to Noto Sans (Telugu is loaded; others use the system font).
+ */
 @theme {
-  --color-truth-bg: #050D12;
-  --color-truth-bg-sec: #091720;
-  --color-truth-text: #F0F6FA;
-  --color-truth-muted: #8FA7B8;
+  --color-truth-bg: #0F1720;
+  --color-truth-bg-sec: #151E28;
+  --color-truth-text: #F2F0EC;
+  --color-truth-muted: #B8C0C8;
   --color-truth-alert: #EF4444;
-  --color-truth-trust: #14E6B8;
+  --color-truth-trust: #FFB59C;
 
-  --font-sans: "Inter", "Noto Sans Telugu", system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-accent: #FF570B;
+  --color-accent-glow: #FF8B63;
+
+  --font-sans: "IBM Plex Serif", "Noto Sans Telugu", Georgia, serif;
+  --font-display: "IBM Plex Serif", "Noto Sans Telugu", Georgia, serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+}
+
+/* ───────────── Dark (Obsidian) ───────────── */
+:root {
+  --page-bg: #0F1720;
+  --page-fg: #F2F0EC;
+  --bg-surface: #151E28;
+  --bg-sunken: #0B1017;
+  --bg-sidebar: #111A23;
+  --bg-navbar: #1B2531;
+  --text-primary: #F2F0EC;
+  --text-muted: #B8C0C8;
+  --border-subtle: #303D4C;
+  --border-strong: #4B5A6C;
+  --accent-primary: #FFB59C;
+  --accent-hover: #FFDBCF;
+  --accent-fg: #5C1900;
+  --accent-rgb: 255, 181, 156;
+  --accent-tint: rgba(255, 181, 156, 0.12);
+  --accent-border: rgba(255, 181, 156, 0.38);
+  --brand-orange: #FF570B;
+  --brand-orange-rgb: 255, 87, 11;
+  --success: #81C995;
+  --success-container: rgba(129, 201, 149, 0.14);
+  --glass: rgba(21, 30, 40, 0.80);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.55);
 }
 
 :root {
-  --page-bg: #050D12;
-  --page-fg: #F0F6FA;
-  --bg-surface: #091720;
-  --bg-sunken: #061118;
-  --bg-sidebar: #071219;
-  --bg-navbar: #1C2B33;
-  --text-primary: #F0F6FA;
-  --text-muted: #8CA4B5;
-  --border-subtle: rgba(125, 211, 252, 0.13);
-  --border-strong: rgba(20, 230, 184, 0.36);
-  --accent-primary: #14E6B8;
-  --accent-hover: #2FF3C8;
-  --accent-fg: #04211A;
-  --accent-tint: rgba(20, 230, 184, 0.12);
-  --accent-border: rgba(20, 230, 184, 0.38);
+  /* Landing page tokens (dark values; html.light below). */
+  --ln-heading: #F2F0EC;
+  --ln-strong: #E2DFD9;
+  --ln-nav: #D5D2CC;
+  --ln-body: #B8C0C8;
+  --ln-muted: #8B95A1;
+  --ln-accent: #FFB59C;
+  --ln-line: rgba(242, 240, 236, 0.10);
+  --ln-line-strong: rgba(242, 240, 236, 0.22);
+  --ln-hover: rgba(242, 240, 236, 0.06);
+  --ln-chip: rgba(21, 30, 40, 0.80);
+  --ln-chip-hover: #1B2531;
+  --ln-panel: rgba(15, 23, 32, 0.85);
+  --ln-bar: rgba(15, 23, 32, 0.86);
+  --ln-footer: rgba(11, 16, 23, 0.92);
+  --ln-surface-low: #151E28;
+  --ln-wave-a: #0B1017;
+  --ln-wave-b: #151E28;
+  --ln-wave-c: #111A23;
 }
 
-:root {
-  /* Landing page: dark by default, light under html.light (see below). */
-  --ln-heading: #FFFFFF;
-  --ln-strong: #E2ECF2;
-  --ln-nav: #D5E2EC;
-  --ln-body: #B8C9D5;
-  --ln-muted: #8EA6B7;
-  --ln-accent: #14E6B8;
-  --ln-line: rgba(255, 255, 255, 0.10);
-  --ln-line-strong: rgba(255, 255, 255, 0.20);
-  --ln-hover: rgba(255, 255, 255, 0.05);
-  --ln-chip: rgba(9, 24, 34, 0.80);
-  --ln-chip-hover: #112634;
-  --ln-panel: rgba(4, 11, 16, 0.80);
-  --ln-bar: rgba(4, 11, 16, 0.85);
-  --ln-footer: rgba(4, 11, 16, 0.90);
-  --ln-wave-a: #05111A;
-  --ln-wave-b: #0B2738;
-  --ln-wave-c: #071C28;
-}
-
+/* ───────────── Light (Gallery) ───────────── */
 html.light {
-  --ln-heading: #0B1924;
-  --ln-strong: #1B3243;
-  --ln-nav: #2B4458;
-  --ln-body: #3F566A;
-  --ln-muted: #52697A;
-  --ln-accent: #059669;
-  --ln-line: rgba(11, 25, 36, 0.12);
-  --ln-line-strong: rgba(11, 25, 36, 0.24);
-  --ln-hover: rgba(11, 25, 36, 0.05);
-  --ln-chip: rgba(255, 255, 255, 0.85);
+  --page-bg: #F7F6F4;
+  --page-fg: #0F1720;
+  --bg-surface: #FFFFFF;
+  --bg-sunken: #F2F0EC;
+  --bg-sidebar: #FFFFFF;
+  --bg-navbar: #EAE7E2;
+  --text-primary: #0F1720;
+  --text-muted: #525B66;
+  --border-subtle: #E6E4E0;
+  --border-strong: #CFCBC4;
+  --accent-primary: #C43E00;
+  --accent-hover: #A33200;
+  --accent-fg: #FFFFFF;
+  --accent-rgb: 196, 62, 0;
+  --accent-tint: rgba(196, 62, 0, 0.09);
+  --accent-border: rgba(196, 62, 0, 0.35);
+  --brand-orange: #FF570B;
+  --brand-orange-rgb: 255, 87, 11;
+  --success: #137333;
+  --success-container: #E6F4EA;
+  --glass: rgba(255, 255, 255, 0.86);
+  --shadow-card: 0 1px 2px rgba(15, 23, 32, 0.05), 0 8px 24px -14px rgba(15, 23, 32, 0.18);
+
+  --ln-heading: #0F1720;
+  --ln-strong: #1B2531;
+  --ln-nav: #525B66;
+  --ln-body: #525B66;
+  --ln-muted: #7A828C;
+  --ln-accent: #C43E00;
+  --ln-line: #DCD9D4;
+  --ln-line-strong: #C5C0B8;
+  --ln-hover: rgba(15, 23, 32, 0.05);
+  --ln-chip: rgba(255, 255, 255, 0.86);
   --ln-chip-hover: #FFFFFF;
   --ln-panel: rgba(255, 255, 255, 0.90);
-  --ln-bar: rgba(243, 247, 250, 0.88);
-  --ln-footer: rgba(255, 255, 255, 0.92);
-  --ln-wave-a: #E3EEF5;
-  --ln-wave-b: #CFE4EE;
-  --ln-wave-c: #DCEDF3;
-  --page-bg: #F3F7FA;
-  --page-fg: #0B1924;
-  --bg-surface: #FFFFFF;
-  --bg-sunken: #EBF1F6;
-  --bg-sidebar: #FFFFFF;
-  --bg-navbar: #DFE8EE;
-  --text-primary: #0B1924;
-  --text-muted: #52697A;
-  --border-subtle: #D5E0E8;
-  --border-strong: #B8C8D4;
-  --accent-primary: #059669;
-  --accent-hover: #047857;
-  --accent-fg: #FFFFFF;
-  --accent-tint: rgba(5, 150, 105, 0.10);
-  --accent-border: rgba(5, 150, 105, 0.35);
+  --ln-bar: rgba(255, 255, 255, 0.86);
+  --ln-footer: #FAF9F7;
+  --ln-surface-low: #FAF9F7;
+  --ln-wave-a: #F2F0EC;
+  --ln-wave-b: #EAE7E2;
+  --ln-wave-c: #F2F0EC;
 }
 
 html {
   scroll-behavior: smooth;
   background-color: var(--page-bg);
   color: var(--page-fg);
-  font-family: "Inter", "Noto Sans Telugu", system-ui, -apple-system, sans-serif;
+  font-family: "IBM Plex Serif", "Noto Sans Telugu", Georgia, serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -106,6 +143,16 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+h1, h2, h3, h4 {
+  font-family: "IBM Plex Serif", "Noto Sans Telugu", Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: var(--accent-tint);
+  color: var(--page-fg);
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
@@ -114,72 +161,60 @@ body {
   background: var(--page-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(140, 164, 181, 0.28);
+  background: rgba(139, 149, 161, 0.35);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(20, 230, 184, 0.45);
+  background: rgba(var(--accent-rgb), 0.55);
 }
 
 .font-sans-display,
 .font-editorial {
-  font-family: "Inter", "Noto Sans Telugu", system-ui, -apple-system, sans-serif;
+  font-family: "IBM Plex Serif", "Noto Sans Telugu", Georgia, serif;
 }
 .font-mono-code {
-  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: "Space Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Midnight teal atmosphere (dark theme); html.light below gives the light version */
+/* ───────────── Surfaces ───────────── */
+
+/* Landing backdrop: flat gallery ground with one soft orange bloom behind the globe. */
 .hero-atmosphere {
-  background-color: #040B10;
+  background-color: var(--page-bg);
   background-image:
-    radial-gradient(52% 62% at 71% 42%, rgba(20, 210, 180, 0.17) 0%, rgba(12, 85, 110, 0.10) 44%, transparent 74%),
-    radial-gradient(45% 55% at 12% 18%, rgba(14, 116, 144, 0.12) 0%, transparent 64%),
-    linear-gradient(180deg, #040B10 0%, #071620 55%, #050D12 100%);
-  color: #F0F6FA;
+    radial-gradient(48% 58% at 74% 38%, rgba(var(--brand-orange-rgb), 0.10) 0%, transparent 70%),
+    radial-gradient(40% 50% at 8% 12%, rgba(var(--accent-rgb), 0.05) 0%, transparent 66%);
+  color: var(--page-fg);
+}
+
+/* Landing page: flat gallery surface, no gradients (design: bg-light-surface). */
+.hero-flat {
+  background-image: none;
+  background-color: var(--page-bg);
+  color: var(--page-fg);
+}
+
+/* Frosted card / bar (design: glass-surface). */
+.glass-surface {
+  background-color: var(--glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .hero-glass-card {
-  background: linear-gradient(180deg, rgba(13, 30, 42, 0.78) 0%, rgba(7, 19, 28, 0.90) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(125, 211, 252, 0.15);
-  box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-html.light .hero-atmosphere {
-  background-color: #F3F7FA;
-  background-image:
-    radial-gradient(52% 62% at 71% 42%, rgba(5, 150, 105, 0.10) 0%, rgba(56, 189, 248, 0.07) 44%, transparent 74%),
-    radial-gradient(45% 55% at 12% 18%, rgba(56, 189, 248, 0.08) 0%, transparent 64%),
-    linear-gradient(180deg, #F7FAFC 0%, #EAF2F7 55%, #F3F7FA 100%);
-  color: #0B1924;
-}
-
-/* The wave behind the globe fades out at the bottom in light mode instead of ending in a hard edge. */
-html.light .ln-wave {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
-}
-
-html.light .hero-glass-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(240, 246, 250, 0.96) 100%);
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 14px 32px -14px rgba(11, 25, 36, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-card);
 }
 
 .glass-panel {
-  background: linear-gradient(180deg, rgba(11, 27, 38, 0.88) 0%, rgba(7, 18, 26, 0.94) 100%);
+  background: var(--bg-surface);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(125, 211, 252, 0.15);
-  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.55);
-}
-
-html.light .operator-shell .glass-panel {
-  background: rgba(255, 255, 255, 0.95);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 12px 30px -12px rgba(11, 25, 36, 0.10);
+  box-shadow: var(--shadow-card);
 }
 
 @keyframes tlCardSlideUp {
@@ -196,7 +231,8 @@ html.light .operator-shell .glass-panel {
 .premium-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
   animation: tlCardSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   transition:
     transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
@@ -208,8 +244,9 @@ html.light .operator-shell .glass-panel {
 .kpi-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 1.15rem 1.3rem;
+  box-shadow: var(--shadow-card);
   animation: tlCardSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   transition:
     transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
@@ -225,6 +262,47 @@ html.light .operator-shell .glass-panel {
     transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.2s ease;
+}
+
+/* Design: tilt-card — a slight 3D lean on hover. */
+.tilt-card {
+  transform-style: preserve-3d;
+  transition: transform 220ms ease-out, border-color 140ms ease-out, box-shadow 220ms ease-out;
+  will-change: transform;
+}
+
+/* ───────────── 3D stage (landing globe) ───────────── */
+.stage-3d {
+  perspective: 1200px;
+}
+
+@keyframes orbitSpin {
+  0% { transform: rotateX(72deg) rotateY(-12deg) rotateZ(0deg); }
+  100% { transform: rotateX(72deg) rotateY(-12deg) rotateZ(360deg); }
+}
+@keyframes orbitSpinReverse {
+  0% { transform: rotateX(64deg) rotateY(22deg) rotateZ(360deg); }
+  100% { transform: rotateX(64deg) rotateY(22deg) rotateZ(0deg); }
+}
+.orbit-ring-1 {
+  animation: orbitSpin 18s linear infinite;
+  transform-style: preserve-3d;
+}
+.orbit-ring-2 {
+  animation: orbitSpinReverse 24s linear infinite;
+  transform-style: preserve-3d;
+}
+
+/* Decorative wave band (auth page): fade out at the bottom instead of ending in a hard edge. */
+.ln-wave {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 45%, transparent 100%);
+}
+
+/* Primary actions are pill-shaped, as in the design. */
+button[class*="bg-[var(--accent-primary)]"],
+a[class*="bg-[var(--accent-primary)]"] {
+  border-radius: 9999px;
 }
 
 /* Staggered card & chart entrance across grids and lists */
@@ -262,8 +340,8 @@ html.light .operator-shell .glass-panel {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.42rem 0.9rem;
-  border-radius: 8px;
+  padding: 0.42rem 0.95rem;
+  border-radius: 9999px;
   font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.2;
@@ -291,24 +369,29 @@ html.light .operator-shell .glass-panel {
   font-weight: 600;
 }
 
-/* Smooth pop cursor hover animations on cards, buttons, and charts before click */
+/* Hover lift on cards, buttons and chips */
 @media (hover: hover) {
   .kpi-card:hover,
   .hero-glass-card:hover {
-    transform: translateY(-4px) scale(1.028);
+    transform: translateY(-3px);
     border-color: var(--border-strong);
-    box-shadow: 0 16px 32px -12px rgba(20, 230, 184, 0.22), 0 6px 14px -4px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 16px 32px -14px rgba(var(--accent-rgb), 0.25), 0 6px 14px -6px rgba(0, 0, 0, 0.18);
   }
 
   .premium-card:hover {
-    transform: translateY(-3px) scale(1.008);
-    border-color: rgba(20, 230, 184, 0.34);
-    box-shadow: 0 14px 30px -12px rgba(20, 230, 184, 0.16), 0 4px 12px -4px rgba(0, 0, 0, 0.3);
+    transform: translateY(-2px);
+    border-color: rgba(var(--accent-rgb), 0.42);
+    box-shadow: 0 14px 30px -14px rgba(var(--accent-rgb), 0.22), 0 4px 12px -6px rgba(0, 0, 0, 0.16);
+  }
+
+  .tilt-card:hover {
+    transform: perspective(900px) rotateX(2deg) rotateY(-2deg) translateY(-4px);
+    border-color: rgba(var(--accent-rgb), 0.5);
   }
 
   .filter-chip:hover {
-    transform: translateY(-2px) scale(1.03);
-    box-shadow: 0 6px 16px -6px rgba(20, 230, 184, 0.24);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -8px rgba(var(--accent-rgb), 0.3);
   }
 
   .operator-shell header button:not(:disabled),
@@ -325,12 +408,12 @@ html.light .operator-shell .glass-panel {
   .operator-shell header button:not(:disabled):hover,
   .operator-shell main button:not(:disabled):not(.kpi-card):not(.premium-card):hover,
   .hero-atmosphere button:not(:disabled):hover {
-    transform: translateY(-2px) scale(1.024);
-    box-shadow: 0 8px 18px -8px rgba(20, 230, 184, 0.26);
+    transform: translateY(-1px) scale(1.02);
+    box-shadow: 0 8px 18px -10px rgba(var(--accent-rgb), 0.35);
   }
 
   .operator-shell aside nav button:not(:disabled):hover {
-    transform: translateX(3px) scale(1.012);
+    transform: translateX(3px);
   }
 
   .operator-shell header button:not(:disabled):active,
@@ -338,7 +421,7 @@ html.light .operator-shell .glass-panel {
   .hero-atmosphere button:not(:disabled):active,
   .filter-chip:active,
   .kpi-card:active {
-    transform: translateY(0) scale(0.982);
+    transform: translateY(0) scale(0.98);
   }
 }
 
@@ -350,7 +433,84 @@ html.light .operator-shell .glass-panel {
   .tl-chart-surface {
     animation: none !important;
   }
+  .orbit-ring-1,
+  .orbit-ring-2 {
+    animation: none !important;
+  }
+  .tilt-card {
+    transition: none !important;
+    transform: none !important;
+  }
   * {
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Dropdowns: rounded rectangles everywhere, closed control and open list. */
+select {
+  border-radius: 12px;
+}
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  selectedcontent {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Selects that draw their own chevron hide the built-in one. */
+  select.appearance-none::picker-icon {
+    display: none;
+  }
+  select::picker(select) {
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--bg-surface);
+    color: var(--page-fg);
+    padding: 6px;
+    margin-top: 4px;
+    box-shadow: 0 14px 30px -14px rgba(15, 23, 32, 0.35);
+  }
+  select option {
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--page-fg);
+    background: transparent;
+  }
+  select option:hover,
+  select option:focus-visible {
+    background: var(--accent-tint);
+  }
+  select option:checked {
+    background: var(--accent-tint);
+    color: var(--accent-primary);
+    font-weight: 600;
+  }
+  select option::checkmark {
+    display: none;
+  }
+}
+
+
+/* Projected Spread card: plain card surface, line colours that read on it */
+.spread-proj-card {
+  --spread-line: #5B2A0E;
+  --spread-dot: #0B5FA8;
+  --spread-node: #FFFFFF;
+  --spread-grid: rgba(91, 42, 14, 0.16);
+  --spread-axis: #6B4A36;
+}
+.dark .spread-proj-card {
+  --spread-line: #FFB07A;
+  --spread-dot: #7CC4FF;
+  --spread-node: #1A1F27;
+  --spread-grid: rgba(255, 176, 122, 0.2);
+  --spread-axis: #D9B89E;
 }

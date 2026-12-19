@@ -3,10 +3,12 @@ import { ExternalLink, RefreshCw } from 'lucide-react';
 import { PageHeader } from '../components/ui/PageHeader';
 import { useLanguage } from '../context/LanguageContext';
 import { LANGUAGES } from '../i18n/translations';
+import { AgentTime } from '../components/AgentTime';
 import {
   ClaimDomain,
   DOMAIN_ORDER,
   MainAppPage,
+  IncidentClaim,
 } from '../types';
 import {
   EvidenceDoc,
@@ -233,7 +235,9 @@ export const EvidenceReviewPage = ({
   onEvidenceChanged,
   setCurrentIncidentId,
   setPage,
+  currentIncident,
 }: {
+  currentIncident?: IncidentClaim;
   evidenceStore: EvidenceStore;
   handleAddEvidence: (text: string, extra?: { url?: string; domain?: string }) => void;
   onEvidenceChanged: () => void;
@@ -285,6 +289,7 @@ export const EvidenceReviewPage = ({
         kicker={t('ev.kicker2')}
         title={t('ev.title2')}
         subtitle={t('ev.subtitle2')}
+        actions={<AgentTime incident={currentIncident} agents={[{ key: 'evidence', label: 'Evidence Fetcher' }]} />}
       />
 
       {/* ── RAG vector store ───────────────────────────────── */}

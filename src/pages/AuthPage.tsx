@@ -312,7 +312,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     onClick={() => switchMode('signin')}
                     className={`py-2 rounded-lg text-[13.5px] font-semibold transition-all cursor-pointer ${
                       mode === 'signin'
-                        ? 'bg-[#14E6B8] text-[#04211A] shadow-sm'
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-fg)] shadow-sm'
                         : 'text-[var(--ln-body)] hover:text-[var(--ln-heading)]'
                     }`}
                   >
@@ -323,7 +323,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     onClick={() => switchMode('register')}
                     className={`py-2 rounded-lg text-[13.5px] font-semibold transition-all cursor-pointer ${
                       mode === 'register'
-                        ? 'bg-[#14E6B8] text-[#04211A] shadow-sm'
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-fg)] shadow-sm'
                         : 'text-[var(--ln-body)] hover:text-[var(--ln-heading)]'
                     }`}
                   >
@@ -383,7 +383,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder={tr('First name Middle name Last name')}
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[14px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[#14E6B8] transition-colors"
+                          className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[14px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
                         />
                       </div>
 
@@ -413,13 +413,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                             }}
                             className={`relative w-12 h-6 rounded-full border transition-colors cursor-pointer flex items-center px-1 shrink-0 ${
                               isJournalist
-                                ? 'bg-[#14E6B8]/25 border-[#14E6B8] justify-end'
+                                ? 'bg-[var(--accent-primary)]/25 border-[var(--accent-primary)] justify-end'
                                 : 'bg-black/20 border-[var(--ln-line-strong)] justify-start'
                             }`}
                           >
                             <span
                               className={`w-4 h-4 rounded-full transition-colors ${
-                                isJournalist ? 'bg-[#14E6B8]' : 'bg-[var(--ln-muted)]'
+                                isJournalist ? 'bg-[var(--accent-primary)]' : 'bg-[var(--ln-muted)]'
                               }`}
                             />
                           </button>
@@ -444,7 +444,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                                       <div className="text-[12.5px] font-medium text-[var(--ln-heading)] truncate">
                                         {idCardFileName || tr('ID card uploaded')}
                                       </div>
-                                      <div className="text-[11px] text-emerald-400">
+                                      <div className="text-[11px] text-emerald-700 dark:text-emerald-400">
                                         {tr('Attached for admin review')}
                                       </div>
                                     </div>
@@ -464,7 +464,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                               ) : (
                                 <label
                                   htmlFor="auth-id-photo"
-                                  className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-lg border border-dashed border-[var(--ln-line-strong)] hover:border-[#14E6B8] text-[13px] text-[var(--ln-body)] hover:text-[var(--ln-heading)] cursor-pointer transition-colors"
+                                  className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-lg border border-dashed border-[var(--ln-line-strong)] hover:border-[var(--accent-primary)] text-[13px] text-[var(--ln-body)] hover:text-[var(--ln-heading)] cursor-pointer transition-colors"
                                 >
                                   <Upload className="w-4 h-4 text-[var(--ln-accent)]" />
                                   <span>{tr('Upload Press / Workplace ID card photo')}</span>
@@ -492,7 +492,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                                     value={phoneNumber}
                                     onChange={(e) => setPhoneNumber(e.target.value)}
                                     placeholder="+91 98765 43210"
-                                    className="w-full px-3 py-2 pl-9 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[13.5px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[#14E6B8]"
+                                    className="w-full px-3 py-2 pl-9 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[13.5px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
                                   />
                                   <Phone className="w-3.5 h-3.5 text-[var(--ln-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 </div>
@@ -509,7 +509,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                                     value={location}
                                     onChange={(e) => setLocation(e.target.value)}
                                     placeholder={tr('e.g. Mumbai, Maharashtra')}
-                                    className="w-full px-3 py-2 pl-9 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[13.5px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[#14E6B8]"
+                                    className="w-full px-3 py-2 pl-9 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[13.5px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
                                   />
                                   <MapPin className="w-3.5 h-3.5 text-[var(--ln-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 </div>
@@ -529,7 +529,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                                     value={profession}
                                     onChange={(e) => setProfession(e.target.value)}
                                     placeholder={tr('e.g. Investigative Reporter')}
-                                    className="w-full px-3 py-2 pl-9 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[13.5px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[#14E6B8]"
+                                    className="w-full px-3 py-2 pl-9 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[13.5px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
                                   />
                                   <Briefcase className="w-3.5 h-3.5 text-[var(--ln-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 </div>
@@ -546,7 +546,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                                     value={organization}
                                     onChange={(e) => setOrganization(e.target.value)}
                                     placeholder={tr('e.g. PTI / News Desk')}
-                                    className="w-full px-3 py-2 pl-9 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[13.5px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[#14E6B8]"
+                                    className="w-full px-3 py-2 pl-9 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[13.5px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
                                   />
                                   <Building2 className="w-3.5 h-3.5 text-[var(--ln-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                 </div>
@@ -570,7 +570,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="name@organization.org"
-                        className="w-full px-3.5 py-2.5 pr-10 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[14px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[#14E6B8] transition-colors"
+                        className="w-full px-3.5 py-2.5 pr-10 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[14px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
                       />
                       <Mail className="w-4 h-4 text-[var(--ln-muted)] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     </div>
@@ -588,7 +588,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={mode === 'register' ? tr('At least 8 characters') : tr('Enter your password')}
-                        className="w-full px-3.5 py-2.5 pr-10 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[14px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[#14E6B8] transition-colors"
+                        className="w-full px-3.5 py-2.5 pr-10 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[14px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
                       />
                       <button
                         type="button"
@@ -616,7 +616,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder={tr('Re-enter your password')}
-                        className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[14px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[#14E6B8] transition-colors"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--ln-panel)] border border-[var(--ln-line-strong)] text-[14px] text-[var(--ln-heading)] placeholder:text-[var(--ln-muted)] focus:outline-none focus:border-[var(--accent-primary)] transition-colors"
                       />
                     </div>
                   )}
@@ -624,7 +624,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-2.5 px-4 rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] disabled:opacity-60 text-[#04211A] font-semibold text-[14.5px] inline-flex items-center justify-center gap-2 shadow-[0_10px_28px_-6px_rgba(20,230,184,0.4)] transition-all cursor-pointer"
+                    className="w-full py-2.5 px-4 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] disabled:opacity-60 text-[var(--accent-fg)] font-semibold text-[14.5px] inline-flex items-center justify-center gap-2 shadow-[0_10px_28px_-6px_rgba(var(--accent-rgb),0.4)] transition-all cursor-pointer"
                   >
                     {submitting ? (
                       <>

@@ -37,9 +37,9 @@ function fileIconFor(file: File) {
   const t = (file.type || '').toLowerCase();
   const n = file.name.toLowerCase();
   if (t.startsWith('image/')) return <ImageIcon className="w-5 h-5 text-[var(--accent-primary)]" />;
-  if (t.startsWith('video/')) return <Film className="w-5 h-5 text-cyan-400" />;
-  if (t.startsWith('audio/')) return <FileAudio className="w-5 h-5 text-amber-400" />;
-  if (n.endsWith('.csv') || n.endsWith('.tsv')) return <FileSpreadsheet className="w-5 h-5 text-emerald-400" />;
+  if (t.startsWith('video/')) return <Film className="w-5 h-5 text-cyan-700 dark:text-cyan-400" />;
+  if (t.startsWith('audio/')) return <FileAudio className="w-5 h-5 text-amber-700 dark:text-amber-400" />;
+  if (n.endsWith('.csv') || n.endsWith('.tsv')) return <FileSpreadsheet className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />;
   return <FileText className="w-5 h-5 text-[var(--accent-primary)]" />;
 }
 
@@ -239,7 +239,7 @@ export const MediaUploadVerifier: React.FC<MediaUploadVerifierProps> = ({
           <button
             type="submit"
             disabled={Boolean(busyStage) || (!file && !url.trim() && !note.trim())}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] text-[#04211A] text-xs font-semibold cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
             {busyStage ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
             <span>{busyStage ? tr('Checking…') : tr('Check This Content')}</span>

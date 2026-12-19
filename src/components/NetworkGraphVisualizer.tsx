@@ -19,8 +19,8 @@ export const NetworkGraphVisualizer: React.FC<NetworkGraphVisualizerProps> = ({
   const isLight = theme === 'light';
   const gridStroke = isLight ? '#CBD5E1' : '#1E3342';
   const gridOpacity = isLight ? 0.55 : 0.65;
-  const labelFill = isLight ? '#0B1924' : '#E4EEF5';
-  const ringStroke = isLight ? '#059669' : '#14E6B8';
+  const labelFill = isLight ? '#0F1720' : '#F2F0EC';
+  const ringStroke = 'var(--accent-primary)';
 
   const [simulationMode, setSimulationMode] = useState<'uncontained' | 'contained'>('contained');
   const [selectedNode, setSelectedNode] = useState<NetworkNode | null>(
@@ -118,7 +118,7 @@ export const NetworkGraphVisualizer: React.FC<NetworkGraphVisualizerProps> = ({
         onClick={() => setSimulationMode('contained')}
         className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
           simulationMode === 'contained'
-            ? 'bg-[#14E6B8] text-[#04211A] shadow-sm'
+            ? 'bg-[var(--accent-primary)] text-[var(--accent-fg)] shadow-sm'
             : 'text-[var(--text-muted)] hover:text-[var(--page-fg)]'
         }`}
       >
@@ -146,7 +146,7 @@ export const NetworkGraphVisualizer: React.FC<NetworkGraphVisualizerProps> = ({
         <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-lg bg-[#14E6B8]/12 border border-[#14E6B8]/35 flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-[var(--accent-primary)]/12 border border-[var(--accent-primary)]/35 flex items-center justify-center shrink-0">
                 <GitBranch className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
               </span>
               <h2 className="text-sm font-semibold text-[var(--page-fg)]">Spread Topology</h2>
@@ -178,13 +178,13 @@ export const NetworkGraphVisualizer: React.FC<NetworkGraphVisualizerProps> = ({
               <span className="text-[var(--accent-primary)] font-semibold">{edges.length} edges</span>
               <span className="text-[var(--border-strong)]">·</span>
               <span className="text-[var(--text-muted)]">
-                R0: <strong className="text-amber-400">{r0 ?? '—'}</strong>
+                R0: <strong className="text-amber-700 dark:text-amber-400">{r0 ?? '—'}</strong>
               </span>
               <span
                 className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
                   simulationMode === 'contained'
-                    ? 'bg-[#14E6B8]/12 text-[#14E6B8] border-[#14E6B8]/35'
-                    : 'bg-rose-500/12 text-rose-400 border-rose-500/35'
+                    ? 'bg-[var(--accent-primary)]/12 text-[var(--accent-primary)] border-[var(--accent-primary)]/35'
+                    : 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/35'
                 }`}
               >
                 {simulationMode === 'contained'
@@ -249,7 +249,7 @@ export const NetworkGraphVisualizer: React.FC<NetworkGraphVisualizerProps> = ({
                     y1={s.y}
                     x2={t.x}
                     y2={t.y}
-                    stroke={blocked ? '#14E6B8' : projectedTarget ? '#F43F5E' : '#FB7185'}
+                    stroke={blocked ? 'var(--accent-primary)' : projectedTarget ? '#F43F5E' : '#FB7185'}
                     strokeWidth={Math.max(1.6, edge.intensity * 3)}
                     strokeDasharray={projectedTarget ? '5 4' : 'none'}
                     opacity={blocked ? 0.58 : 0.9}
@@ -393,7 +393,7 @@ export const NetworkGraphVisualizer: React.FC<NetworkGraphVisualizerProps> = ({
                 <div className="space-y-3 text-xs">
                   <div>
                     <div className="flex justify-between text-[11px] font-mono-code mb-1">
-                      <span className="text-rose-400">Uncontained</span>
+                      <span className="text-rose-600 dark:text-rose-400">Uncontained</span>
                       <span className="text-[var(--page-fg)] font-bold">~{formatReach(uncontained)}</span>
                     </div>
                     <div className="w-full bg-[var(--bg-surface)] rounded-full h-2 overflow-hidden border border-[var(--border-subtle)]">
@@ -406,7 +406,7 @@ export const NetworkGraphVisualizer: React.FC<NetworkGraphVisualizerProps> = ({
                       <span className="text-[var(--accent-primary)] font-bold">~{formatReach(contained)}</span>
                     </div>
                     <div className="w-full bg-[var(--bg-surface)] rounded-full h-2 overflow-hidden border border-[var(--border-subtle)]">
-                      <div className="bg-[#14E6B8] h-full rounded-full" style={{ width: `${containedPct}%` }} />
+                      <div className="bg-[var(--accent-primary)] h-full rounded-full" style={{ width: `${containedPct}%` }} />
                     </div>
                   </div>
                 </div>

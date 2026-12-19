@@ -12,7 +12,7 @@ export const LanguageDropdown: React.FC<LanguageDropdownProps> = ({ variant = 'w
 
   const wrapperCls =
     variant === 'hero'
-      ? 'bg-[var(--ln-hover)] border-[var(--ln-line-strong)] text-[var(--ln-heading)] hover:border-[#14E6B8]/50'
+      ? 'bg-[var(--ln-hover)] border-[var(--ln-line-strong)] text-[var(--ln-heading)] hover:border-[var(--accent-primary)]/60'
       : 'bg-[var(--bg-sunken)] border-[var(--border-subtle)] text-[var(--page-fg)] hover:border-[var(--border-strong)]';
 
   return (
@@ -30,7 +30,7 @@ export const LanguageDropdown: React.FC<LanguageDropdownProps> = ({ variant = 'w
         onChange={(e) => setLang(e.target.value as Lang)}
         aria-label="Select page language"
         title="Translate page and news content"
-        className={`h-10 max-w-[130px] sm:max-w-none appearance-none pl-8 pr-6 sm:pr-7 rounded-lg border text-xs font-medium focus:outline-none focus:border-[#14E6B8]/60 cursor-pointer transition-colors truncate ${wrapperCls}`}
+        className={`h-10 max-w-[130px] sm:max-w-none appearance-none pl-8 pr-6 sm:pr-7 rounded-full border text-xs font-medium focus:outline-none focus:border-[var(--accent-primary)]/60 cursor-pointer transition-colors truncate ${wrapperCls}`}
       >
         {LANGUAGES.map((l) => (
           <option

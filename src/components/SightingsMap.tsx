@@ -134,7 +134,7 @@ export const SightingsMap: React.FC<{ incident: IncidentClaim }> = ({ incident }
               const xy = projection([m.place.lon, m.place.lat]);
               if (!xy) return null;
               const [x, y] = xy;
-              const fill = m.hasFirst ? '#EF4444' : '#14E6B8';
+              const fill = m.hasFirst ? '#EF4444' : 'var(--accent-primary)';
               const names = m.outlets.map((o) => `${o.number}. ${o.outlet}`).join(', ');
               return (
                 <g key={m.key} transform={`translate(${x},${y})`}>
@@ -146,7 +146,7 @@ export const SightingsMap: React.FC<{ incident: IncidentClaim }> = ({ incident }
                     dy="3.5"
                     fontSize="10"
                     fontWeight="700"
-                    fill={m.hasFirst ? '#FFFFFF' : '#04211A'}
+                    fill={m.hasFirst ? '#FFFFFF' : 'var(--accent-fg)'}
                   >
                     {m.firstNumber}
                   </text>

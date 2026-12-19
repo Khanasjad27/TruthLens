@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { IncidentClaim, MainAppPage, SystemMetrics } from '../types';
 import { CountUp } from '../components/ui/CountUp';
 import { severityOf } from '../lib/ui';
@@ -216,7 +216,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <CountUp value={totalClaims} />
           </div>
           <div className="text-[13px] font-medium text-[var(--text-muted)] mt-2.5">{tr('Total Claims')}</div>
-          <div className="text-[12px] font-medium text-[#14E6B8] mt-1">
+          <div className="text-[12px] font-medium text-[var(--accent-primary)] mt-1">
             {metrics.indexedFactCheckCount} {tr('indexed fact-checks')}
           </div>
         </button>
@@ -232,7 +232,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <div className="text-[13px] font-medium text-[var(--text-muted)] mt-2.5">
             {tr('Flagged (High)')}
           </div>
-          <div className="text-[12px] font-medium text-rose-400 mt-1">
+          <div className="text-[12px] font-medium text-rose-600 dark:text-rose-400 mt-1">
             {totalClaims > 0
               ? `${Math.round((flaggedHigh / totalClaims) * 100)}% ${tr('of active signals')}`
               : tr('No high-risk signals')}
@@ -248,7 +248,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <CountUp value={underReview} />
           </div>
           <div className="text-[13px] font-medium text-[var(--text-muted)] mt-2.5">{tr('Under Review')}</div>
-          <div className="text-[12px] font-medium text-amber-400 mt-1">
+          <div className="text-[12px] font-medium text-amber-700 dark:text-amber-400 mt-1">
             {tr('Awaiting operator gate')}
           </div>
         </button>
@@ -264,7 +264,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <div className="text-[13px] font-medium text-[var(--text-muted)] mt-2.5">
             {tr('Corrections Published')}
           </div>
-          <div className="text-[12px] font-medium text-[#14E6B8] mt-1">
+          <div className="text-[12px] font-medium text-[var(--accent-primary)] mt-1">
             {tr('Evidence-grounded outputs')}
           </div>
         </button>
@@ -292,7 +292,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   setHoveredIdx(null);
                 }}
                 aria-label="Trend timeframe"
-                className="appearance-none pl-3 pr-8 py-1.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--page-fg)] focus:outline-none focus:border-[#14E6B8]/50 cursor-pointer"
+                className="appearance-none pl-3 pr-8 py-1.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--page-fg)] focus:outline-none focus:border-[var(--accent-primary)]/50 cursor-pointer"
               >
                 <option value="24h">{tr('Last 24 Hours')}</option>
                 <option value="7d">{tr('Last 7 Days')}</option>
@@ -335,8 +335,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             >
               <defs>
                 <linearGradient id="dashTrendArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#14E6B8" stopOpacity="0.34" />
-                  <stop offset="100%" stopColor="#14E6B8" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.34" />
+                  <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0.01" />
                 </linearGradient>
               </defs>
 
@@ -357,7 +357,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       x={padL - 8}
                       y={y + 4}
                       textAnchor="end"
-                      fill="#7D96A8"
+                      fill="#7A828C"
                       fontSize="10"
                       className="font-mono-code"
                     >
@@ -373,7 +373,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <path
                   d={smoothLinePath}
                   fill="none"
-                  stroke="#14E6B8"
+                  stroke="var(--accent-primary)"
                   strokeWidth="2.4"
                   strokeLinecap="round"
                 />
@@ -395,14 +395,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                           y1={padT}
                           x2={pt.x}
                           y2={padT + plotH}
-                          stroke="rgba(20,230,184,0.4)"
+                          stroke="rgba(var(--accent-rgb),0.4)"
                           strokeDasharray="3 3"
                         />
                         <circle
                           cx={pt.x}
                           cy={pt.y}
                           r={10}
-                          fill="rgba(20,230,184,0.16)"
+                          fill="rgba(var(--accent-rgb),0.16)"
                         />
                       </>
                     )}
@@ -416,15 +416,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       cx={pt.x}
                       cy={pt.y}
                       r={isSelected ? 5.5 : 3.8}
-                      fill={isSelected ? '#14E6B8' : '#F0F6FA'}
-                      stroke="#14E6B8"
+                      fill={isSelected ? 'var(--accent-primary)' : '#F2F0EC'}
+                      stroke="var(--accent-primary)"
                       strokeWidth="2.5"
                     />
                     <text
                       x={pt.x}
                       y={chartH - 8}
                       textAnchor="middle"
-                      fill={isSelected ? '#14E6B8' : '#8CA4B5'}
+                      fill={isSelected ? 'var(--accent-primary)' : '#7A828C'}
                       fontWeight={isSelected ? '700' : '400'}
                       fontSize="10.5"
                     >
@@ -447,13 +447,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     width="104"
                     height="36"
                     rx="7"
-                    fill="#0C1E2A"
-                    stroke="rgba(20,230,184,0.5)"
+                    fill="#0F1720"
+                    stroke="rgba(var(--accent-rgb),0.5)"
                   />
-                  <text x="10" y="15" fill="#8CA4B5" fontSize="9.5">
+                  <text x="10" y="15" fill="#7A828C" fontSize="9.5">
                     {activePoint.label} ({activePoint.fullLabel})
                   </text>
-                  <text x="10" y="29" fill="#F0F6FA" fontSize="11" fontWeight="600">
+                  <text x="10" y="29" fill="#F2F0EC" fontSize="11" fontWeight="600">
                     {activePoint.count} {tr('Claims')}
                   </text>
                 </g>
@@ -478,9 +478,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     setHoveredIdx(null);
                   }}
                   aria-label="Select trend day point"
-                  className="flex-1 min-w-[120px] h-1.5 rounded-lg appearance-none bg-[var(--bg-sunken)] accent-[#14E6B8] cursor-pointer"
+                  className="flex-1 min-w-[120px] h-1.5 rounded-lg appearance-none bg-[var(--bg-sunken)] accent-[var(--accent-primary)] cursor-pointer"
                 />
-                <span className="text-[11.5px] font-mono-code font-semibold text-[#14E6B8] shrink-0 sm:min-w-[125px] text-right">
+                <span className="text-[11.5px] font-mono-code font-semibold text-[var(--accent-primary)] shrink-0 sm:min-w-[125px] text-right">
                   {activePoint.fullLabel}: {activePoint.count}
                 </span>
               </div>
@@ -490,12 +490,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
         {/* Right: Claim Severity Distribution Donut */}
         <div className="lg:col-span-5 premium-card p-5 flex flex-col justify-between">
-          <h2 className="text-[15.5px] font-semibold text-[var(--page-fg)]">
+          <h2 className="text-[17px] font-semibold text-[var(--page-fg)]">
             {tr('Claim Severity Distribution')}
           </h2>
 
-          <div className="flex flex-col sm:flex-row items-center justify-around gap-6 my-auto py-4 tl-chart-surface">
-            <div className="relative w-44 h-44 flex items-center justify-center shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-5 my-auto py-4 tl-chart-surface">
+            <div className="relative w-48 h-48 xl:w-56 xl:h-56 flex items-center justify-center shrink-0">
               <svg
                 viewBox="0 0 160 160"
                 className="w-full h-full block"
@@ -536,7 +536,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       cy="80"
                       r={radius}
                       fill="none"
-                      stroke="#14E6B8"
+                      stroke="var(--accent-primary)"
                       strokeWidth="18"
                       strokeDasharray={`${lowLen} ${circ}`}
                       strokeDashoffset={-(highLen + medLen)}
@@ -545,20 +545,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 )}
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <div className="text-[26px] font-bold tracking-tight text-[var(--page-fg)] leading-none tabular-nums">
+                <div className="text-[34px] font-bold tracking-tight text-[var(--page-fg)] leading-none tabular-nums">
                   {totalClaims}
                 </div>
-                <div className="text-[12px] text-[var(--text-muted)] mt-1">{tr('Claims')}</div>
+                <div className="text-[14px] text-[var(--text-muted)] mt-1.5">{tr('Claims')}</div>
               </div>
             </div>
 
-            <div className="space-y-3.5 text-[13px]">
+            <div className="space-y-4 text-[15px]">
               <div className="flex items-center gap-2.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444] shrink-0" />
                 <span className="text-[var(--page-fg)] font-medium">
                   {tr('High')} ({severityCounts.highPct}%)
                 </span>
-                <span className="text-xs font-mono-code text-[var(--text-muted)]">
+                <span className="text-[13px] font-mono-code text-[var(--text-muted)]">
                   · {severityCounts.high}
                 </span>
               </div>
@@ -567,93 +567,22 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <span className="text-[var(--page-fg)] font-medium">
                   {tr('Medium')} ({severityCounts.mediumPct}%)
                 </span>
-                <span className="text-xs font-mono-code text-[var(--text-muted)]">
+                <span className="text-[13px] font-mono-code text-[var(--text-muted)]">
                   · {severityCounts.medium}
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#14E6B8] shrink-0" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)] shrink-0" />
                 <span className="text-[var(--page-fg)] font-medium">
                   {tr('Low')} ({severityCounts.lowPct}%)
                 </span>
-                <span className="text-xs font-mono-code text-[var(--text-muted)]">
+                <span className="text-[13px] font-mono-code text-[var(--text-muted)]">
                   · {severityCounts.low}
                 </span>
               </div>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Bottom Compact Recent Signals Table */}
-      <div className="premium-card p-5">
-        <div className="flex items-center justify-between mb-3.5">
-          <h2 className="text-[15px] font-semibold text-[var(--page-fg)]">{tr('Recent Live Claims')}</h2>
-          <button
-            type="button"
-            onClick={() => setPage('live_claims')}
-            className="text-xs font-medium text-[#14E6B8] hover:underline inline-flex items-center gap-1 cursor-pointer"
-          >
-            <span>{tr('View all')} ({filteredIncidents.length})</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        {filteredIncidents.length === 0 ? (
-          <div className="py-8 text-center text-sm text-[var(--text-muted)]">
-            {searchQuery
-              ? `${tr('No claims matching')} “${searchQuery}”.`
-              : tr('No claims ingested yet. Click Pull Live or Submit Claim to start.')}
-          </div>
-        ) : (
-          <div className="divide-y divide-[var(--border-subtle)]">
-            {filteredIncidents.slice(0, 5).map((claim) => {
-              const sev = severityOf(claim);
-              const badgeColor =
-                sev === 'critical' || sev === 'high'
-                  ? 'text-rose-400 bg-rose-500/12 border-rose-500/30'
-                  : sev === 'medium'
-                  ? 'text-amber-400 bg-amber-500/12 border-amber-500/30'
-                  : 'text-[#14E6B8] bg-[#14E6B8]/12 border-[#14E6B8]/30';
-              return (
-                <div
-                  key={claim.id}
-                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="flex items-start sm:items-center gap-3 min-w-0">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 capitalize ${badgeColor}`}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                      {tr(sev)}
-                    </span>
-                    <LanguageBadge incident={claim} />
-                    <span className="text-[13.5px] text-[var(--page-fg)] font-medium truncate">
-                      “{tr(claim.claimText)}”
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-4 shrink-0 text-xs text-[var(--text-muted)]">
-                    <span className="font-mono-code">
-                      {claim.ingestion?.platform ?? 'Feed'} ·{' '}
-                      {((claim.detector?.confidence ?? 0) / 100).toFixed(2)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCurrentIncidentId(claim.id);
-                        setPage('investigation');
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[#14E6B8]/50 text-xs font-medium text-[var(--page-fg)] inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>{tr('View')}</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
     </div>
   );

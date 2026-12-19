@@ -132,7 +132,7 @@ export const DataIngestionLayer: React.FC<DataIngestionLayerProps> = ({
                 platformFilter === src.id
                   ? 'bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-700 font-semibold'
                   : src.status === 'planned'
-                  ? 'text-slate-400 dark:text-slate-600 hover:text-slate-600 dark:hover:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  ? 'text-slate-500 dark:text-slate-400 dark:text-slate-600 hover:text-slate-600 dark:hover:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -169,11 +169,11 @@ export const DataIngestionLayer: React.FC<DataIngestionLayerProps> = ({
                   <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
                     {incident.ingestion.timestamp}
                   </span>
-                  <span className="text-slate-400 dark:text-slate-600">•</span>
+                  <span className="text-slate-500 dark:text-slate-400 dark:text-slate-600">•</span>
                   <span className="text-xs font-mono text-cyan-600 dark:text-cyan-400 font-medium">
                     ID: {incident.id}
                   </span>
-                  <span className="text-slate-400 dark:text-slate-600">•</span>
+                  <span className="text-slate-500 dark:text-slate-400 dark:text-slate-600">•</span>
                   <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
                     Category: {incident.category.replace('_', ' ')}
                   </span>

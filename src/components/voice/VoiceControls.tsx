@@ -52,11 +52,11 @@ export const VoiceControls: React.FC<VoiceControlsProps> = ({
             title="Upload image, video, audio, PDF, doc, CSV or link to inspect with 4 AI models"
             className={`px-3 py-2.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 ${
               uploadOpen
-                ? 'bg-[#14E6B8]/15 border-[#14E6B8] text-[#14E6B8]'
-                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--page-fg)] hover:border-[#14E6B8]/60'
+                ? 'bg-[var(--accent-primary)]/15 border-[var(--accent-primary)] text-[var(--accent-primary)]'
+                : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--page-fg)] hover:border-[var(--accent-primary)]/60'
             }`}
           >
-            <UploadCloud className="w-4 h-4 text-[#14E6B8]" />
+            <UploadCloud className="w-4 h-4 text-[var(--accent-primary)]" />
             <span className="hidden sm:inline">Upload File / Media</span>
           </button>
         )}
@@ -93,7 +93,7 @@ export const VoiceControls: React.FC<VoiceControlsProps> = ({
           aria-pressed={muted}
           className={`px-4 py-2.5 rounded-xl border text-xs font-medium inline-flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-40 ${
             muted
-              ? 'bg-amber-500/12 border-amber-500/40 text-amber-400'
+              ? 'bg-amber-500/12 border-amber-500/40 text-amber-700 dark:text-amber-400'
               : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--page-fg)] hover:border-[var(--border-strong)]'
           }`}
         >
@@ -108,7 +108,7 @@ export const VoiceControls: React.FC<VoiceControlsProps> = ({
           aria-pressed={paused}
           className={`px-4 py-2.5 rounded-xl border text-xs font-medium inline-flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-40 ${
             paused
-              ? 'bg-cyan-500/12 border-cyan-500/40 text-cyan-400'
+              ? 'bg-cyan-500/12 border-cyan-500/40 text-cyan-700 dark:text-cyan-400'
               : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--page-fg)] hover:border-[var(--border-strong)]'
           }`}
         >
@@ -130,7 +130,7 @@ export const VoiceControls: React.FC<VoiceControlsProps> = ({
         <button
           type="button"
           onClick={onEnd}
-          className="px-4 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/12 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 inline-flex items-center gap-2 cursor-pointer transition-colors"
+          className="px-4 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/12 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 inline-flex items-center gap-2 cursor-pointer transition-colors"
         >
           <PhoneOff className="w-4 h-4" />
           <span>End Conversation</span>

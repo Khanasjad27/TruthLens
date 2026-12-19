@@ -169,7 +169,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
         <div className="max-w-xl rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 space-y-5">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-full bg-[#14E6B8]/12 border border-[#14E6B8]/30 flex items-center justify-center text-[var(--accent-primary)] shrink-0">
+            <div className="w-12 h-12 rounded-full bg-[var(--accent-primary)]/12 border border-[var(--accent-primary)]/30 flex items-center justify-center text-[var(--accent-primary)] shrink-0">
               <UserIcon className="w-5 h-5" />
             </div>
             <div>
@@ -185,7 +185,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('auth')}
-            className="px-5 py-2.5 rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] text-[#04211A] font-semibold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="px-5 py-2.5 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-semibold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
             <span>{tr('Sign in or create account')}</span>
@@ -206,7 +206,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <button
               type="button"
               onClick={startEditing}
-              className="px-4 py-2 rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] text-[#04211A] text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Edit3 className="w-4 h-4" />
               <span>{tr('Edit Profile')}</span>
@@ -244,7 +244,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 className="w-16 h-16 rounded-full object-cover border border-[var(--border-strong)] shrink-0"
               />
             ) : (
-              <div className="w-16 h-16 rounded-full bg-[#14E6B8]/15 border border-[#14E6B8]/40 flex items-center justify-center text-lg font-bold text-[var(--accent-primary)] shrink-0">
+              <div className="w-16 h-16 rounded-full bg-[var(--accent-primary)]/15 border border-[var(--accent-primary)]/40 flex items-center justify-center text-lg font-bold text-[var(--accent-primary)] shrink-0">
                 {initialsOf(currentUser.name)}
               </div>
             )}
@@ -255,13 +255,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   {currentUser.name}
                 </h2>
                 {currentUser.professional_verified && currentUser.assigned_badge && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold border border-emerald-500/45 bg-emerald-500/12 text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold border border-emerald-500/45 bg-emerald-500/12 text-emerald-700 dark:text-emerald-400">
                     <Award className="w-3.5 h-3.5 shrink-0" />
                     <span>{currentUser.assigned_badge}</span>
                   </span>
                 )}
                 {currentUser.is_journalist && !currentUser.professional_verified && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border border-rose-500/40 bg-rose-500/10 text-rose-400">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400">
                     <AlertCircle className="w-3 h-3 shrink-0" />
                     <span>{tr('Pending Verification')}</span>
                   </span>
@@ -287,7 +287,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <button
                 type="button"
                 onClick={startEditing}
-                className="px-3.5 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-sunken)] hover:border-[#14E6B8]/50 text-xs font-medium text-[var(--page-fg)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-sunken)] hover:border-[var(--accent-primary)]/50 text-xs font-medium text-[var(--page-fg)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                 <span>{tr('Edit Profile')}</span>
@@ -318,7 +318,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] focus:outline-none focus:border-[#14E6B8]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] focus:outline-none focus:border-[var(--accent-primary)]"
                 />
               </div>
 
@@ -358,7 +358,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   value={organization}
                   onChange={(e) => setOrganization(e.target.value)}
                   placeholder={tr('e.g. TruthLens Desk')}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#14E6B8]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
                 />
               </div>
 
@@ -372,7 +372,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder={tr('e.g. Mumbai, India')}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#14E6B8]"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
                 />
               </div>
 
@@ -384,7 +384,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   id="prof-lang"
                   value={preferredLanguage}
                   onChange={(e) => setPreferredLanguage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] focus:outline-none focus:border-[#14E6B8] cursor-pointer"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer"
                 >
                   {LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -405,7 +405,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder="https://example.org"
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#14E6B8]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
               />
             </div>
 
@@ -419,7 +419,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder={tr('Beats, regional languages, or verification focus areas...')}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#14E6B8]"
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-strong)] text-sm text-[var(--page-fg)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
               />
             </div>
 
@@ -436,7 +436,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] disabled:opacity-60 text-[#04211A] text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="px-5 py-2 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] disabled:opacity-60 text-[var(--accent-fg)] text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 <span>{saving ? tr('Saving...') : tr('Save Changes')}</span>
@@ -473,7 +473,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       <BadgeCheck className="w-4 h-4 text-[var(--accent-primary)]" />
                       <span>{currentUser.role || tr('Professional Journalist')}</span>
                       {currentUser.assigned_badge && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border border-emerald-500/35 bg-emerald-500/10 text-emerald-400">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                           <Award className="w-3.5 h-3.5" />
                           <span>{currentUser.assigned_badge}</span>
                         </span>
@@ -482,7 +482,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   ) : currentUser.is_journalist ? (
                     <>
                       <span>{currentUser.role || tr('General Citizen')}</span>
-                      <span className="text-xs text-rose-400 font-normal">
+                      <span className="text-xs text-rose-600 dark:text-rose-400 font-normal">
                         ({tr('Pending admin verification')})
                       </span>
                     </>
@@ -560,12 +560,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     </div>
                     <div className="mt-1 font-medium text-[var(--page-fg)]">
                       {currentUser.assigned_badge ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/35 text-emerald-400 text-xs font-semibold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/35 text-emerald-700 dark:text-emerald-400 text-xs font-semibold">
                           <Award className="w-3.5 h-3.5" />
                           <span>{currentUser.assigned_badge}</span>
                         </span>
                       ) : (
-                        <span className="text-xs text-rose-400">{tr('Pending Admin Approval')}</span>
+                        <span className="text-xs text-rose-600 dark:text-rose-400">{tr('Pending Admin Approval')}</span>
                       )}
                     </div>
                   </div>

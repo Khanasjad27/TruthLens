@@ -17,7 +17,7 @@ const STATE_META: Record<
   IDLE: {
     label: 'Ready',
     ringColor: 'var(--border-strong)',
-    glowColor: 'rgba(20, 230, 184, 0.16)',
+    glowColor: 'rgba(var(--accent-rgb), 0.16)',
     badgeBg: 'var(--bg-surface)',
   },
   CONNECTING: {
@@ -29,7 +29,7 @@ const STATE_META: Record<
   LISTENING: {
     label: 'Listening',
     ringColor: 'var(--accent-primary)',
-    glowColor: 'rgba(20, 230, 184, 0.34)',
+    glowColor: 'rgba(var(--accent-rgb), 0.34)',
     badgeBg: 'var(--accent-tint)',
   },
   PROCESSING_REQUEST: {
@@ -53,19 +53,19 @@ const STATE_META: Record<
   GENERATING_CONCLUSION: {
     label: 'Preparing concise conclusion…',
     ringColor: 'var(--accent-primary)',
-    glowColor: 'rgba(20, 230, 184, 0.30)',
+    glowColor: 'rgba(var(--accent-rgb), 0.30)',
     badgeBg: 'var(--accent-tint)',
   },
   SPEAKING: {
     label: 'Speaking conclusion',
     ringColor: 'var(--accent-primary)',
-    glowColor: 'rgba(20, 230, 184, 0.44)',
+    glowColor: 'rgba(var(--accent-rgb), 0.44)',
     badgeBg: 'var(--accent-tint)',
   },
   WAITING_FOR_FOLLOWUP: {
     label: 'Waiting for follow-up',
     ringColor: 'var(--border-strong)',
-    glowColor: 'rgba(20, 230, 184, 0.18)',
+    glowColor: 'rgba(var(--accent-rgb), 0.18)',
     badgeBg: 'var(--bg-surface)',
   },
   ERROR: {
@@ -101,13 +101,13 @@ export const VoiceOrb: React.FC<VoiceOrbProps> = ({
       case 'GENERATING_CONCLUSION':
         return <Loader2 className="w-8 h-8 animate-spin text-[var(--accent-primary)]" />;
       case 'FETCHING_ANALYTICS':
-        return <Database className="w-8 h-8 text-cyan-400 animate-pulse" />;
+        return <Database className="w-8 h-8 text-cyan-700 dark:text-cyan-400 animate-pulse" />;
       case 'INVESTIGATING':
-        return <Search className="w-8 h-8 text-amber-400 animate-pulse" />;
+        return <Search className="w-8 h-8 text-amber-700 dark:text-amber-400 animate-pulse" />;
       case 'SPEAKING':
         return <Volume2 className="w-8 h-8 text-[var(--accent-primary)]" />;
       case 'ERROR':
-        return <AlertTriangle className="w-8 h-8 text-rose-400" />;
+        return <AlertTriangle className="w-8 h-8 text-rose-600 dark:text-rose-400" />;
       default:
         return (
           <Mic

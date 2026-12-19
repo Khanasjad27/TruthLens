@@ -43,9 +43,9 @@ export const DetailedAnalyticsPanel: React.FC<DetailedAnalyticsPanelProps> = ({
 
   const verdictStyle =
     report.verdictTone === 'alert'
-      ? 'bg-rose-500/12 border-rose-500/40 text-rose-400'
+      ? 'bg-rose-500/12 border-rose-500/40 text-rose-600 dark:text-rose-400'
       : report.verdictTone === 'warn'
-      ? 'bg-amber-500/12 border-amber-500/40 text-amber-400'
+      ? 'bg-amber-500/12 border-amber-500/40 text-amber-700 dark:text-amber-400'
       : 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]';
 
   return (
@@ -170,7 +170,7 @@ export const DetailedAnalyticsPanel: React.FC<DetailedAnalyticsPanelProps> = ({
 
       {/* Source & Limitations */}
       <div className="flex items-start gap-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-muted)]">
-        <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
+        <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" />
         <div className="space-y-1">
           <div>
             <strong className="text-[var(--page-fg)]">Based on:</strong> {report.dataSource}

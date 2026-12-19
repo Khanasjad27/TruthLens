@@ -1,78 +1,60 @@
 import React, { useEffect, useRef } from 'react';
 
-// Continent polygons (lat, lon) giving recognizable world landmasses inside the 3D crystal globe.
-const CONTINENT_POLYGONS: Array<Array<[number, number]>> = [
-  // North America
-  [[70, -165], [70, -80], [50, -55], [30, -80], [18, -88], [14, -95], [32, -118], [56, -135]],
-  // Greenland
-  [[78, -68], [80, -22], [68, -28], [60, -45]],
-  // South America
-  [[11, -74], [6, -50], [-8, -35], [-24, -44], [-52, -68], [-44, -74], [-14, -76], [2, -80]],
-  // Europe
-  [[70, -10], [70, 42], [54, 48], [44, 34], [38, 22], [37, -9], [52, -6]],
+/**
+ * Landing-page globe, drawn on a 2D canvas (Stitch design: amber-orange core, silver
+ * wire cage with metallic continents, India as a dark plate, twin orbit rings, newsroom
+ * hubs and verification arcs, standing on an obsidian pedestal).
+ */
+
+type LatLon = [number, number];
+
+interface Continent {
+  highlight: boolean;
+  pts: LatLon[];
+}
+
+const CONTINENTS: Continent[] = [
+  // India & South Asia (highlighted)
+  { highlight: true, pts: [[8, 77], [10, 76], [15, 74], [20, 73], [23, 69], [25, 67], [28, 70], [32, 74], [35, 77], [31, 79], [28, 84], [27, 89], [22, 89], [19, 85], [15, 80], [10, 79], [8, 77]] },
+  // Eurasia / Asia
+  { highlight: false, pts: [[35, 77], [42, 75], [50, 70], [58, 68], [66, 75], [70, 90], [68, 115], [62, 135], [52, 140], [42, 132], [35, 128], [30, 121], [22, 114], [18, 108], [10, 104], [14, 100], [20, 96], [24, 90]] },
+  // Europe & Middle East
+  { highlight: false, pts: [[36, -6], [43, -9], [48, -4], [54, 8], [60, 5], [68, 16], [70, 28], [65, 42], [56, 52], [45, 48], [38, 44], [30, 35], [22, 38], [14, 44], [12, 50], [24, 58], [26, 65], [35, 36], [38, 24], [41, 14], [44, 8]] },
   // Africa
-  [[35, -12], [32, 32], [12, 50], [-10, 40], [-34, 24], [-34, 17], [-6, 10], [5, -12]],
-  // Asia
-  [[74, 45], [72, 145], [60, 165], [40, 142], [22, 122], [8, 104], [12, 76], [26, 62], [38, 36]],
+  { highlight: false, pts: [[35, -6], [36, 10], [32, 20], [31, 32], [20, 38], [11, 51], [2, 45], [-10, 40], [-25, 33], [-34, 20], [-26, 15], [-12, 13], [4, 9], [5, -5], [14, -17], [26, -14], [35, -6]] },
+  // North America
+  { highlight: false, pts: [[70, -160], [70, -130], [62, -95], [52, -56], [42, -70], [30, -81], [25, -81], [20, -90], [15, -88], [18, -104], [28, -112], [36, -122], [48, -125], [60, -145], [70, -160]] },
+  // South America
+  { highlight: false, pts: [[10, -75], [10, -62], [2, -50], [-6, -35], [-18, -39], [-34, -54], [-52, -68], [-54, -72], [-40, -73], [-20, -70], [-4, -80], [10, -75]] },
   // Australia
-  [[-12, 128], [-16, 148], [-37, 149], [-36, 115], [-21, 114]],
+  { highlight: false, pts: [[-12, 130], [-14, 142], [-25, 153], [-38, 146], [-35, 136], [-32, 115], [-20, 118], [-12, 130]] },
 ];
 
-function pointInPoly(lat: number, lon: number, poly: Array<[number, number]>) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [yi, xi] = poly[i];
-    const [yj, xj] = poly[j];
-    const intersect = yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-9) + xi;
-    if (intersect) inside = !inside;
-  }
-  return inside;
+interface Hub {
+  name: string;
+  lat: number;
+  lon: number;
+  primary: boolean;
 }
 
-function isLand(lat: number, lon: number) {
-  return CONTINENT_POLYGONS.some((poly) => pointInPoly(lat, lon, poly));
-}
-
-function toCartesian(latDeg: number, lonDeg: number, radius: number) {
-  const lat = (latDeg * Math.PI) / 180;
-  const lon = (lonDeg * Math.PI) / 180;
-  return {
-    x: radius * Math.cos(lat) * Math.cos(lon),
-    y: radius * Math.sin(lat),
-    z: radius * Math.cos(lat) * Math.sin(lon),
-  };
-}
-
-function rotatePoint(p: { x: number; y: number; z: number }, yaw: number, pitch: number) {
-  const cy = Math.cos(yaw);
-  const sy = Math.sin(yaw);
-  const x1 = p.x * cy - p.z * sy;
-  const z1 = p.x * sy + p.z * cy;
-
-  const cp = Math.cos(pitch);
-  const sp = Math.sin(pitch);
-  const y2 = p.y * cp - z1 * sp;
-  const z2 = p.y * sp + z1 * cp;
-  return { x: x1, y: y2, z: z2 };
-}
-
-const HUBS = [
-  { lat: 40, lon: -74 },
-  { lat: -14, lon: -52 },
-  { lat: 51, lon: 0 },
-  { lat: 24, lon: 46 },
-  { lat: 19, lon: 73 },
-  { lat: 35, lon: 138 },
+const HUBS: Hub[] = [
+  { name: 'Delhi', lat: 28.6, lon: 77.2, primary: true },
+  { name: 'Mumbai', lat: 19.1, lon: 72.9, primary: true },
+  { name: 'Bengaluru', lat: 12.9, lon: 77.6, primary: true },
+  { name: 'Kolkata', lat: 22.6, lon: 88.4, primary: true },
+  { name: 'London', lat: 51.5, lon: -0.1, primary: false },
+  { name: 'Singapore', lat: 1.3, lon: 103.8, primary: false },
+  { name: 'Dubai', lat: 25.2, lon: 55.3, primary: false },
 ];
 
-const ARCS: Array<[number, number]> = [
-  [0, 1],
-  [0, 2],
-  [2, 3],
-  [3, 4],
-  [4, 5],
-  [1, 3],
+const ARCS: Array<[Hub, Hub]> = [
+  [HUBS[4], HUBS[0]],
+  [HUBS[5], HUBS[3]],
+  [HUBS[6], HUBS[1]],
+  [HUBS[0], HUBS[2]],
 ];
+
+const DEG = Math.PI / 180;
 
 interface Globe3DProps {
   revolving?: boolean;
@@ -80,7 +62,14 @@ interface Globe3DProps {
 
 export const Globe3D: React.FC<Globe3DProps> = ({ revolving = true }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const rotRef = useRef({ yaw: 1.85, pitch: 0.22, dragging: false, lastX: 0, lastY: 0, spinFactor: revolving ? 1 : 0 });
+  const stateRef = useRef({
+    lonOffset: -78 * DEG, // start centred on India (78°E)
+    latTilt: 16 * DEG,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    pulse: 0,
+  });
   const revolvingRef = useRef(revolving);
 
   useEffect(() => {
@@ -93,284 +82,318 @@ export const Globe3D: React.FC<Globe3DProps> = ({ revolving = true }) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = 500;
-    const H = 430;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
+    const size = 460;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
     ctx.scale(dpr, dpr);
 
-    const landDots: Array<{ x: number; y: number; z: number }> = [];
-    for (let lat = -78; lat <= 78; lat += 3.6) {
-      const step = Math.max(3.8, 3.8 / Math.max(0.28, Math.cos((lat * Math.PI) / 180)));
-      for (let lon = -180; lon < 180; lon += step) {
-        if (isLand(lat, lon)) {
-          landDots.push(toCartesian(lat, lon, 1));
-        }
-      }
-    }
+    const cx = size / 2;
+    const cy = size / 2 - 14;
+    const R = 168;
+    const st = stateRef.current;
 
-    const cx = W / 2;
-    const cy = 194;
-    const R = 152;
-    let tick = 0;
-    let frameId = 0;
-
-    const project = (pt: { x: number; y: number; z: number }) => {
-      const perspective = 620 / (620 - pt.z * R);
-      return {
-        sx: cx + pt.x * R * perspective,
-        sy: cy - pt.y * R * perspective,
-        z: pt.z,
-        scale: perspective,
-      };
+    const project = (latDeg: number, lonDeg: number, radiusScale = 1) => {
+      const r = R * radiusScale;
+      const lat = latDeg * DEG;
+      const lon = lonDeg * DEG + st.lonOffset;
+      const x0 = r * Math.cos(lat) * Math.sin(lon);
+      const y0 = -r * Math.sin(lat);
+      const z0 = r * Math.cos(lat) * Math.cos(lon);
+      const y1 = y0 * Math.cos(st.latTilt) - z0 * Math.sin(st.latTilt);
+      const z1 = y0 * Math.sin(st.latTilt) + z0 * Math.cos(st.latTilt);
+      const persp = 1400 / (1400 - z1);
+      return { x: cx + x0 * persp, y: cy + y1 * persp, z: z1 };
     };
 
-    const drawOrbitalRing = (tiltX: number, tiltZ: number, frontHalf: boolean) => {
-      const rx = 216;
-      const ry = 44;
-      ctx.beginPath();
-      let started = false;
-      for (let i = 0; i <= 140; i++) {
-        const a = (i / 140) * Math.PI * 2;
-        const x0 = Math.cos(a) * rx;
-        const z0 = Math.sin(a) * rx;
-        const y1 = Math.sin(tiltX) * z0 * 0.32 + Math.sin(a) * ry * 0.36;
-        const x1 = x0 * Math.cos(tiltZ) - y1 * Math.sin(tiltZ);
-        const y2 = x0 * Math.sin(tiltZ) + y1 * Math.cos(tiltZ);
-        const isFront = z0 >= 0;
-        if (isFront !== frontHalf) {
-          started = false;
-          continue;
+    const projectRing = (angleDeg: number, radiusScale: number, pitchDeg: number, rollDeg: number) => {
+      const r = R * radiusScale;
+      const a = angleDeg * DEG;
+      const pitch = pitchDeg * DEG;
+      const roll = rollDeg * DEG;
+      const x0 = r * Math.cos(a);
+      const z0 = r * Math.sin(a);
+      const y1 = -z0 * Math.sin(pitch);
+      const z1 = z0 * Math.cos(pitch);
+      const x2 = x0 * Math.cos(roll) - y1 * Math.sin(roll);
+      const y2 = x0 * Math.sin(roll) + y1 * Math.cos(roll);
+      const persp = 1400 / (1400 - z1);
+      return { x: cx + x2 * persp, y: cy + y2 * persp, z: z1 };
+    };
+
+    const drawOrbitalRing = (frontPass: boolean) => {
+      const rings = [
+        { radius: 1.24, pitch: 22, roll: -18, front: 'rgba(226, 232, 240, 0.92)', back: 'rgba(148, 163, 184, 0.32)' },
+        { radius: 1.28, pitch: 20, roll: 20, front: 'rgba(255, 87, 11, 0.65)', back: 'rgba(196, 62, 0, 0.24)' },
+      ];
+      rings.forEach((ring) => {
+        ctx.beginPath();
+        let started = false;
+        for (let deg = 0; deg <= 360; deg += 4) {
+          const p = projectRing(deg, ring.radius, ring.pitch, ring.roll);
+          if (p.z > 0 === frontPass) {
+            if (!started) {
+              ctx.moveTo(p.x, p.y);
+              started = true;
+            } else ctx.lineTo(p.x, p.y);
+          } else started = false;
         }
-        if (!started) {
-          ctx.moveTo(cx + x1, cy + y2);
-          started = true;
-        } else {
-          ctx.lineTo(cx + x1, cy + y2);
+        ctx.strokeStyle = frontPass ? ring.front : ring.back;
+        ctx.lineWidth = frontPass ? 1.8 : 1.2;
+        ctx.stroke();
+      });
+    };
+
+    const strokeGrid = (frontPass: boolean, latStep: number, lonStep: number, latSeg: number, lonSeg: number) => {
+      for (let lat = -60; lat <= 60; lat += latStep) {
+        ctx.beginPath();
+        let started = false;
+        for (let lon = -180; lon <= 180; lon += lonSeg) {
+          const p = project(lat, lon, 1);
+          if (p.z > 0 === frontPass) {
+            if (!started) {
+              ctx.moveTo(p.x, p.y);
+              started = true;
+            } else ctx.lineTo(p.x, p.y);
+          } else started = false;
         }
+        if (frontPass) {
+          ctx.strokeStyle = 'rgba(241, 245, 249, 0.78)';
+          ctx.lineWidth = 1.5;
+        }
+        ctx.stroke();
       }
-      ctx.strokeStyle = frontHalf ? 'rgba(165, 243, 252, 0.52)' : 'rgba(56, 189, 248, 0.14)';
-      ctx.lineWidth = frontHalf ? 2.0 : 1.0;
-      ctx.stroke();
+      for (let lon = -180; lon < 180; lon += lonStep) {
+        ctx.beginPath();
+        let started = false;
+        for (let lat = -84; lat <= 84; lat += latSeg) {
+          const p = project(lat, lon, 1);
+          if (p.z > 0 === frontPass) {
+            if (!started) {
+              ctx.moveTo(p.x, p.y);
+              started = true;
+            } else ctx.lineTo(p.x, p.y);
+          } else started = false;
+        }
+        if (frontPass) {
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
+          ctx.lineWidth = 1.5;
+        }
+        ctx.stroke();
+      }
     };
 
     const draw = () => {
-      const rot = rotRef.current;
-      if (revolvingRef.current) {
-        rot.spinFactor = Math.min(1, rot.spinFactor + 0.035);
-        tick += 0.014 * rot.spinFactor;
-        if (!rot.dragging) rot.yaw += 0.0042 * rot.spinFactor;
-      } else {
-        rot.spinFactor = 0;
-      }
+      ctx.clearRect(0, 0, size, size);
 
-      ctx.clearRect(0, 0, W, H);
-
-      // Ambient sapphire/teal atmospheric halo behind sphere
-      const halo = ctx.createRadialGradient(cx, cy, R * 0.45, cx, cy, R * 1.55);
-      halo.addColorStop(0, 'rgba(20, 230, 184, 0.22)');
-      halo.addColorStop(0.55, 'rgba(14, 116, 144, 0.12)');
-      halo.addColorStop(1, 'transparent');
-      ctx.fillStyle = halo;
-      ctx.fillRect(0, 0, W, H);
-
-      // Heavy obsidian pedestal cradle sitting flush beneath the crystal sphere
-      const pedY = cy + R - 2;
-      const pedGlow = ctx.createRadialGradient(cx, pedY + 8, 25, cx, pedY + 8, 175);
-      pedGlow.addColorStop(0, 'rgba(20, 230, 184, 0.35)');
-      pedGlow.addColorStop(1, 'transparent');
-      ctx.fillStyle = pedGlow;
+      // Soft ground shadow under the globe (no pedestal)
+      const pedY = cy + R + 14;
+      const shadow = ctx.createRadialGradient(cx, pedY, 6, cx, pedY, R * 1.05);
+      shadow.addColorStop(0, 'rgba(120, 52, 20, 0.30)');
+      shadow.addColorStop(0.55, 'rgba(160, 80, 40, 0.12)');
+      shadow.addColorStop(1, 'rgba(160, 80, 40, 0)');
+      ctx.save();
+      ctx.translate(cx, pedY);
+      ctx.scale(1, 0.16);
+      ctx.translate(-cx, -pedY);
+      ctx.fillStyle = shadow;
       ctx.beginPath();
-      ctx.ellipse(cx, pedY + 12, 172, 28, 0, 0, Math.PI * 2);
+      ctx.arc(cx, pedY, R * 1.05, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
-      // Pedestal lower beveled chassis
       ctx.beginPath();
-      ctx.ellipse(cx, pedY + 15, 148, 21, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#03090E';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(20, 230, 184, 0.78)';
-      ctx.lineWidth = 2.2;
+      ctx.ellipse(cx, pedY - 2, R * 0.98, 20, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 87, 11, 0.38)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      // Pedestal metallic upper plateau
-      const topDisc = ctx.createLinearGradient(cx - 130, pedY, cx + 130, pedY);
-      topDisc.addColorStop(0, '#071620');
-      topDisc.addColorStop(0.5, '#123344');
-      topDisc.addColorStop(1, '#06131C');
+      drawOrbitalRing(false);
+
+      // Amber-orange core sphere
+      const coreR = R * 0.94;
+      const sphere = ctx.createRadialGradient(cx - coreR * 0.34, cy - coreR * 0.34, coreR * 0.06, cx, cy, coreR);
+      sphere.addColorStop(0, '#FFE4A3');
+      sphere.addColorStop(0.32, '#FF9E2C');
+      sphere.addColorStop(0.72, '#FF570B');
+      sphere.addColorStop(1, '#B83300');
+
+      ctx.save();
       ctx.beginPath();
-      ctx.ellipse(cx, pedY + 5, 134, 17, 0, 0, Math.PI * 2);
-      ctx.fillStyle = topDisc;
+      ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+      ctx.fillStyle = sphere;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(165, 243, 252, 0.65)';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
+      ctx.clip();
 
-      // Back half of dual tilted crystal orbital rings
-      drawOrbitalRing(0.52, -0.32, false);
-      drawOrbitalRing(-0.42, 0.26, false);
+      // Back-hemisphere wireframe seen through the core
+      ctx.strokeStyle = 'rgba(120, 42, 8, 0.24)';
+      ctx.lineWidth = 1.1;
+      strokeGrid(false, 20, 20, 6, 6);
 
-      // Translucent deep sapphire crystal glass sphere body
-      const glassGrad = ctx.createRadialGradient(cx - 52, cy - 58, 10, cx, cy, R);
-      glassGrad.addColorStop(0, 'rgba(125, 211, 252, 0.34)');
-      glassGrad.addColorStop(0.38, 'rgba(13, 56, 76, 0.56)');
-      glassGrad.addColorStop(0.82, 'rgba(5, 20, 30, 0.90)');
-      glassGrad.addColorStop(1, 'rgba(56, 189, 248, 0.45)');
+      CONTINENTS.forEach((c) => {
+        const pts = c.pts.map((pt) => project(pt[0], pt[1], 0.96));
+        if (pts.filter((p) => p.z < 0).length < 2) return;
+        ctx.beginPath();
+        pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.fill();
+      });
+
+      // Specular crescent
+      const spec = ctx.createRadialGradient(cx - coreR * 0.42, cy - coreR * 0.42, 4, cx - coreR * 0.35, cy - coreR * 0.35, coreR * 0.72);
+      spec.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
+      spec.addColorStop(0.5, 'rgba(255, 255, 255, 0.12)');
+      spec.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = spec;
+      ctx.fillRect(cx - coreR, cy - coreR, coreR * 2, coreR * 2);
+      ctx.restore();
+
+      // Front-hemisphere metallic continents
+      CONTINENTS.forEach((c) => {
+        const pts = c.pts.map((pt) => project(pt[0], pt[1], 0.985));
+        if (pts.filter((p) => p.z > 0).length < 2) return;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.beginPath();
+        pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.closePath();
+
+        if (c.highlight) {
+          const india = ctx.createLinearGradient(cx - 40, cy - 40, cx + 50, cy + 50);
+          india.addColorStop(0, '#1F2937');
+          india.addColorStop(1, '#0F1720');
+          ctx.fillStyle = india;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.8;
+        } else {
+          const metal = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+          metal.addColorStop(0, 'rgba(248, 250, 252, 0.92)');
+          metal.addColorStop(0.5, 'rgba(203, 213, 225, 0.85)');
+          metal.addColorStop(1, 'rgba(148, 163, 184, 0.82)');
+          ctx.fillStyle = metal;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 1.1;
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Front-hemisphere silver cage + rim
+      strokeGrid(true, 20, 20, 5, 5);
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.fillStyle = glassGrad;
-      ctx.fill();
-
-      // Crisp inner Fresnel ring
-      ctx.beginPath();
-      ctx.arc(cx, cy, R - 2, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.9)';
+      ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Subtle wireframe parallels
-      for (const lat of [-45, -15, 15, 45]) {
+      drawOrbitalRing(true);
+
+      // Verification arcs with travelling pulse
+      ARCS.forEach(([a, b], idx) => {
+        const steps = 28;
         ctx.beginPath();
-        let started = false;
-        for (let lon = 0; lon <= 360; lon += 10) {
-          const r = rotatePoint(toCartesian(lat, lon, 1), rot.yaw, rot.pitch);
-          if (r.z < -0.05) {
-            started = false;
-            continue;
-          }
-          const p = project(r);
-          if (!started) {
-            ctx.moveTo(p.sx, p.sy);
-            started = true;
-          } else ctx.lineTo(p.sx, p.sy);
+        let drew = false;
+        const pulseIndex = Math.floor(((st.pulse + idx * 0.25) % 1) * steps);
+        let pulsePt: { x: number; y: number } | null = null;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const lat = a.lat + (b.lat - a.lat) * t;
+          const lon = a.lon + (b.lon - a.lon) * t;
+          const elev = 1.01 + Math.sin(t * Math.PI) * 0.14;
+          const p = project(lat, lon, elev);
+          if (p.z > 0) {
+            if (!drew) {
+              ctx.moveTo(p.x, p.y);
+              drew = true;
+            } else ctx.lineTo(p.x, p.y);
+            if (i === pulseIndex) pulsePt = p;
+          } else drew = false;
         }
-        ctx.strokeStyle = 'rgba(103, 232, 249, 0.10)';
-        ctx.lineWidth = 0.65;
-        ctx.stroke();
-      }
-
-      // Luminous dotted continent landmasses
-      for (const dot of landDots) {
-        const r = rotatePoint(dot, rot.yaw, rot.pitch);
-        const p = project(r);
-        const isFront = r.z >= 0;
-        const alpha = isFront ? 0.38 + r.z * 0.58 : 0.07;
-        ctx.beginPath();
-        ctx.arc(p.sx, p.sy, (isFront ? 1.35 : 0.95) * p.scale, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(186, 230, 253, ${alpha})`;
-        ctx.fill();
-      }
-
-      // Great-circle transmission arcs & animated signal pulses
-      ARCS.forEach(([ai, bi], idx) => {
-        const A = toCartesian(HUBS[ai].lat, HUBS[ai].lon, 1);
-        const B = toCartesian(HUBS[bi].lat, HUBS[bi].lon, 1);
-        const steps = 26;
-        let pulsePt: { sx: number; sy: number; z: number } | null = null;
-        const pulseStep = Math.floor(((tick * 0.65 + idx * 0.19) % 1) * steps);
-
-        ctx.beginPath();
-        let started = false;
-        for (let s = 0; s <= steps; s++) {
-          const t = s / steps;
-          const x = A.x * (1 - t) + B.x * t;
-          const y = A.y * (1 - t) + B.y * t;
-          const z = A.z * (1 - t) + B.z * t;
-          const len = Math.hypot(x, y, z) || 1;
-          const elev = 1 + Math.sin(t * Math.PI) * 0.14;
-          const r = rotatePoint(
-            { x: (x / len) * elev, y: (y / len) * elev, z: (z / len) * elev },
-            rot.yaw,
-            rot.pitch,
-          );
-          const p = project(r);
-          if (s === pulseStep) pulsePt = p;
-          if (r.z < -0.1) {
-            started = false;
-            continue;
-          }
-          if (!started) {
-            ctx.moveTo(p.sx, p.sy);
-            started = true;
-          } else ctx.lineTo(p.sx, p.sy);
-        }
-        ctx.strokeStyle = 'rgba(20, 230, 184, 0.72)';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = 'rgba(15, 23, 32, 0.65)';
+        ctx.lineWidth = 1.6;
         ctx.stroke();
 
-        if (pulsePt && pulsePt.z >= 0) {
+        if (pulsePt) {
           ctx.beginPath();
-          ctx.arc(pulsePt.sx, pulsePt.sy, 2.5, 0, Math.PI * 2);
-          ctx.fillStyle = '#A5F3FC';
+          ctx.arc(pulsePt.x, pulsePt.y, 3.6, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF';
           ctx.fill();
+          ctx.strokeStyle = '#FF570B';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
         }
       });
 
-      // Glowing signal hubs
-      for (const hub of HUBS) {
-        const r = rotatePoint(toCartesian(hub.lat, hub.lon, 1.01), rot.yaw, rot.pitch);
-        if (r.z < 0.05) continue;
-        const p = project(r);
+      // Newsroom hubs
+      HUBS.forEach((h) => {
+        const p = project(h.lat, h.lon, 1.01);
+        if (p.z <= 0) return;
+        if (h.primary) {
+          const ringR = 5.5 + Math.sin(st.pulse * Math.PI * 2) * 2.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
         ctx.beginPath();
-        ctx.arc(p.sx, p.sy, 7.5 * p.scale, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(20, 230, 184, 0.28)';
+        ctx.arc(p.x, p.y, h.primary ? 4 : 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = h.primary ? '#FF570B' : '#0F1720';
         ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(p.sx, p.sy, 3.2 * p.scale, 0, Math.PI * 2);
-        ctx.fillStyle = '#14E6B8';
-        ctx.fill();
-      }
-
-      // Outer crystal glass rim & top-left crescent reflection
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, R - 8, -Math.PI * 0.86, -Math.PI * 0.38);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
-      ctx.lineWidth = 2.8;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-
-      // Front half of dual tilted crystal orbital rings
-      drawOrbitalRing(0.52, -0.32, true);
-      drawOrbitalRing(-0.42, 0.26, true);
-
-      frameId = requestAnimationFrame(draw);
+        if (h.primary) {
+          ctx.font = '600 10px "Space Mono", monospace';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(h.name, p.x + 8, p.y + 3);
+        }
+      });
     };
 
-    frameId = requestAnimationFrame(draw);
+    let frameId = 0;
+    const tick = () => {
+      if (!st.dragging && revolvingRef.current && !prefersReduced) {
+        st.lonOffset -= 0.0042;
+        st.pulse = (st.pulse + 0.008) % 1;
+      }
+      draw();
+      if (!prefersReduced) frameId = requestAnimationFrame(tick);
+    };
+    tick();
     return () => cancelAnimationFrame(frameId);
   }, []);
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    rotRef.current.dragging = true;
-    rotRef.current.lastX = e.clientX;
-    rotRef.current.lastY = e.clientY;
+    const st = stateRef.current;
+    st.dragging = true;
+    st.lastX = e.clientX;
+    st.lastY = e.clientY;
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const rot = rotRef.current;
-    if (!rot.dragging) return;
-    const dx = e.clientX - rot.lastX;
-    const dy = e.clientY - rot.lastY;
-    rot.lastX = e.clientX;
-    rot.lastY = e.clientY;
-    rot.yaw += dx * 0.008;
-    rot.pitch = Math.max(-0.85, Math.min(0.85, rot.pitch + dy * 0.008));
+    const st = stateRef.current;
+    if (!st.dragging) return;
+    const dx = e.clientX - st.lastX;
+    const dy = e.clientY - st.lastY;
+    st.lastX = e.clientX;
+    st.lastY = e.clientY;
+    st.lonOffset += dx * 0.008;
+    st.latTilt = Math.max(-0.9, Math.min(0.9, st.latTilt + dy * 0.006));
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    rotRef.current.dragging = false;
+    stateRef.current.dragging = false;
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
+    } catch {
+      /* pointer already released */
+    }
   };
 
   return (
@@ -381,7 +404,7 @@ export const Globe3D: React.FC<Globe3DProps> = ({ revolving = true }) => {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="w-[340px] h-[292px] sm:w-[460px] sm:h-[395px] xl:w-[500px] xl:h-[430px] cursor-grab active:cursor-grabbing touch-none"
+        className="w-[320px] h-[320px] sm:w-[400px] sm:h-[400px] xl:w-[460px] xl:h-[460px] cursor-grab active:cursor-grabbing touch-none"
         aria-label="Interactive 3D TruthLens global propagation sphere — drag to spin"
       />
     </div>

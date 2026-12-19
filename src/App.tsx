@@ -498,16 +498,16 @@ function MisinformationContainmentApp() {
     }
   };
 
-  const handlePullLiveSignals = async () => {
+  const handlePullLiveSignals = async (choice: PullChoice = pullChoice) => {
     if (isProcessing) return;
     setIsProcessing(true);
     setPullProgress('');
     showToast(
-      pullChoice === 'auto'
+      choice === 'auto'
         ? 'Starting a live pull, rotating to the languages covered longest ago...'
-        : pullChoice === 'core'
+        : choice === 'core'
           ? 'Starting a live pull in Telugu, Hindi, English and Marathi...'
-          : `Starting a live pull in ${pullLanguageName(pullChoice)}...`,
+          : `Starting a live pull in ${pullLanguageName(choice)}...`,
       'info',
     );
     try {
@@ -515,7 +515,7 @@ function MisinformationContainmentApp() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // The server chooses the batch size; `languages` says which languages it covers.
-        body: JSON.stringify({ languages: pullLanguagesParam(pullChoice) }),
+        body: JSON.stringify({ languages: pullLanguagesParam(choice) }),
       });
       if (!response.ok) throw new Error(`Pull start returned ${response.status}`);
       const started = await response.json();
@@ -930,10 +930,10 @@ function MisinformationContainmentApp() {
         {/* Main Content Area */}
         <main className="flex-1 w-full max-w-[1680px] mx-auto px-4 sm:px-7 py-6 relative">
           {backendOnline === false && (
-            <div className="mb-5 rounded-xl border border-rose-500/40 bg-rose-950/35 px-4 py-3 text-xs sm:text-sm text-rose-200">
+            <div className="mb-5 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/40 dark:bg-rose-950/35 dark:text-rose-200 px-4 py-3 text-xs sm:text-sm">
               <span className="font-semibold">{t('common.backendOffline')}</span>{' '}
               Start the API with{' '}
-              <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-rose-950/70">
+              <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/70">
                 cd backend &amp;&amp; python -m uvicorn main:app --reload
               </code>{' '}
               and reload this page.
@@ -995,6 +995,7 @@ function MisinformationContainmentApp() {
                 {activePage === 'evidence_review' && (
                   <EvidenceReviewPage
                     evidenceStore={evidenceStore}
+                    currentIncident={currentIncident}
                     handleAddEvidence={handleAddEvidence}
                     onEvidenceChanged={() => {
                       refreshEvidence();

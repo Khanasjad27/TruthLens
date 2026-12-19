@@ -392,14 +392,24 @@ def narrative_node(state: MisinformationState):
 
 
 def _timed(name: str, node):
-    """Wrap a node so the seconds it took are added to state["timings"]."""
+    """
+    Wrap a node so the seconds it took are added to state["timings"], and saved on the
+    claim itself (timing_<agent>) so the UI can show how long each agent took.
+    """
     def run(state):
         started = time.perf_counter()
         out = dict(node(state) or {})
-        out["timings"] = {
-            **(state.get("timings") or {}),
-            name: round(time.perf_counter() - started, 2),
-        }
+        seconds = round(time.perf_counter() - started, 2)
+        out["timings"] = {**(state.get("timings") or {}), name: seconds}
+
+        # A post the detector dropped is never stored, so there is no claim to attach it to.
+        if not (name == "detect" and out.get("detection_status") == "dropped"):
+            claim = out.get("claim") or state.get("claim")
+            if claim:
+                try:
+                    upsert_claim(claim, {f"timing_{name}": seconds})
+                except Exception as e:  # timing is informational: never fail the pipeline for it
+                    print(f"[timing] could not save timing_{name}: {type(e).__name__}: {str(e)[:100]}")
         return out
     return run
 

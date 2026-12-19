@@ -73,33 +73,6 @@ export const SightingsTimeline: React.FC<{ incident: IncidentClaim }> = ({ incid
         )}
       </div>
 
-      {/* Time track: each dot is one outlet, placed by when it carried the claim. */}
-      {datedCount > 0 && (
-        <div className="px-3">
-          <div className="relative h-9" aria-hidden="true">
-            <div className="absolute left-0 right-0 top-1/2 h-px bg-[var(--border-strong)]" />
-            {rows
-              .filter((r) => r.position !== null)
-              .map((r) => (
-                <span
-                  key={r.key}
-                  title={`${r.outlet} · ${r.platform}${r.offsetMs !== null ? ` · ${r.first ? tr('first seen') : formatOffset(r.offsetMs)}` : ''}`}
-                  className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 ${
-                    r.first
-                      ? 'w-4 h-4 bg-[#EF4444] border-[#FCA5A5]'
-                      : 'w-3 h-3 bg-[var(--accent-primary)] border-[var(--bg-surface)]'
-                  }`}
-                  style={{ left: `${(r.position ?? 0) * 100}%` }}
-                />
-              ))}
-          </div>
-          <div className="flex justify-between text-[10px] text-[var(--text-muted)] -mt-1">
-            <span>{firstAt !== null ? whenText(firstAt) : ''}</span>
-            <span>{datedCount > 1 && lastAt !== null && spanMs > 0 ? whenText(lastAt) : ''}</span>
-          </div>
-        </div>
-      )}
-
       <ol className="divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg bg-[var(--bg-sunken)] overflow-y-auto max-h-[190px]">
         {rows.map((r) => (
           <li key={r.key} className="flex items-center gap-3 px-3 py-2">

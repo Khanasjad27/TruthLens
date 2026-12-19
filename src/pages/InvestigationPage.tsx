@@ -16,6 +16,7 @@ import { OriginalPost } from '../components/LanguageBadge';
 import { useLanguage } from '../context/LanguageContext';
 import { markLiveClaimsScrollRestore } from './LiveClaimsPage';
 import { LiveInvestigationPanel } from '../components/LiveInvestigationPanel';
+import { AgentTime } from '../components/AgentTime';
 
 interface InvestigationPageProps {
   currentIncident?: IncidentClaim;
@@ -109,8 +110,8 @@ function platformVisual(platform: string, isOrigin: boolean) {
   const p = platform.toLowerCase();
   if (isOrigin) {
     return {
-      ring: '#14E6B8',
-      bg: 'rgba(20, 230, 184, 0.14)',
+      ring: 'var(--accent-primary)',
+      bg: 'rgba(var(--accent-rgb), 0.14)',
       icon: Radio,
     };
   }
@@ -156,7 +157,6 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
   const { tr } = useLanguage();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [livePanelOpen, setLivePanelOpen] = useState<boolean>(true);
-  const [livePanelExpanded, setLivePanelExpanded] = useState<boolean>(false);
 
   const origin = currentIncident?.origin;
   const sev = severityOf(currentIncident);
@@ -267,15 +267,18 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
             }}
             aria-label="Back to Live Claims"
             title={tr('Back to Live Claims (resume scroll position)')}
-            className="mt-0.5 p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[#14E6B8]/55 text-[var(--page-fg)] hover:text-[#14E6B8] cursor-pointer transition-colors shrink-0"
+            className="mt-0.5 p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/55 text-[var(--page-fg)] hover:text-[var(--accent-primary)] cursor-pointer transition-colors shrink-0"
           >
             <ArrowLeft className="w-4.5 h-4.5" />
           </button>
         )}
         <div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <h1 className="text-[26px] font-bold tracking-tight text-[var(--page-fg)]">
             {tr('Investigation')}
           </h1>
+            <AgentTime incident={currentIncident} agents={[{ key: 'trace', label: 'Origin Tracer' }]} />
+          </div>
           <p className="text-[13.5px] text-[var(--text-muted)] mt-0.5">
             {tr('Trace the origin and evolution of a claim across sources')}
           </p>
@@ -286,7 +289,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
         <button
           type="button"
           onClick={() => setLivePanelOpen(true)}
-          className="px-3.5 py-2 rounded-lg border border-[#14E6B8]/45 bg-[#14E6B8]/12 hover:bg-[#14E6B8]/20 text-xs font-semibold text-[#14E6B8] inline-flex items-center gap-2 cursor-pointer transition-colors"
+          className="px-3.5 py-2 rounded-lg border border-[var(--accent-primary)]/45 bg-[var(--accent-primary)]/12 hover:bg-[var(--accent-primary)]/20 text-xs font-semibold text-[var(--accent-primary)] inline-flex items-center gap-2 cursor-pointer transition-colors"
         >
           <PanelRightOpen className="w-4 h-4" />
           <span>{tr('Open Live Investigation Panel')}</span>
@@ -307,7 +310,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
             <button
               type="button"
               onClick={() => setPage('live_claims')}
-              className="px-4 py-2 rounded-lg bg-[#14E6B8] text-[#04211A] text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-fg)] text-xs font-semibold cursor-pointer"
             >
               {tr('Browse Live Claims')}
             </button>
@@ -319,10 +322,10 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
 
   const sevBadge =
     sev === 'critical' || sev === 'high'
-      ? 'bg-rose-500/18 text-rose-400 border-rose-500/40'
+      ? 'bg-rose-500/18 text-rose-600 dark:text-rose-400 border-rose-500/40'
       : sev === 'medium'
-      ? 'bg-amber-500/18 text-amber-400 border-amber-500/40'
-      : 'bg-[#14E6B8]/18 text-[#14E6B8] border-[#14E6B8]/40';
+      ? 'bg-amber-500/18 text-amber-700 dark:text-amber-400 border-amber-500/40'
+      : 'bg-[var(--accent-primary)]/18 text-[var(--accent-primary)] border-[var(--accent-primary)]/40';
 
   const firstObserved = formatObservedTime(
     origin?.patientZero?.firstSeenTimestamp ||
@@ -331,11 +334,11 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
   );
   const totalSources = origin?.timeline?.length || Math.max(1, satellites.length);
 
-  // Radial SVG coordinates around center (280, 185)
-  const cx = 280;
-  const cy = 185;
-  const rx = 175;
-  const ry = 115;
+  // Radial SVG coordinates around the centre of a 760 x 470 canvas
+  const cx = 290;
+  const cy = 240;
+  const rx = 125;
+  const ry = 150;
 
   const positionedNodes = satellites.map((sat, idx) => {
     const angleStart = -Math.PI * 0.72;
@@ -351,253 +354,256 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
     <div className="space-y-5">
       {pageHeader}
 
-      {/* Split Workspace: Preserved Existing Investigation View (Left) + Live Investigation Panel (Right) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <div
-          className={`${
-            livePanelOpen
-              ? livePanelExpanded
-                ? 'xl:col-span-5'
-                : 'xl:col-span-7'
-              : 'xl:col-span-12'
-          } space-y-5`}
-        >
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-            {/* Left: Claim Metadata Card */}
-            <div className={`${livePanelOpen ? 'xl:col-span-5' : 'xl:col-span-3'} premium-card p-5 flex flex-col justify-between space-y-5`}>
-          <div className="space-y-4">
-            <div className="text-[12px] font-medium text-[var(--text-muted)]">{tr('Claim')}</div>
-            <h2 className="text-[17px] font-semibold leading-snug text-[var(--page-fg)]">
-              “{tr(currentIncident.claimText)}”
-            </h2>
-            <OriginalPost incident={currentIncident} />
+      {/* Split workspace: investigation view (left) + Live Investigation panel (right, full height) */}
+      <div
+        className={`grid grid-cols-1 gap-5 items-stretch ${
+          livePanelOpen
+            ? 'xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:min-h-[calc(100vh-10.5rem)]'
+            : ''
+        }`}
+      >
+        <div className="space-y-5 min-w-0">
+          <div className="grid grid-cols-1 gap-5 items-stretch lg:grid-cols-12">
+            {/* Claim metadata card */}
+            <div className="lg:col-span-5 premium-card p-5 flex flex-col justify-between space-y-5">
+              <div className="space-y-4">
+                <div className="text-[12px] font-medium text-[var(--text-muted)]">{tr('Claim')}</div>
+                <h2 className="text-[17px] font-semibold leading-snug text-[var(--page-fg)]">
+                  “{tr(currentIncident.claimText)}”
+                </h2>
+                <OriginalPost incident={currentIncident} />
 
-            <div className="pt-2 space-y-3 border-t border-[var(--border-subtle)] text-[13px]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--text-muted)]">{tr('Severity')}</span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-md text-xs font-semibold border capitalize ${sevBadge}`}
-                >
-                  {tr(sev)}
-                </span>
-              </div>
+                <div className="pt-2 space-y-3 border-t border-[var(--border-subtle)] text-[13px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--text-muted)]">{tr('Severity')}</span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-md text-xs font-semibold border capitalize ${sevBadge}`}
+                    >
+                      {tr(sev)}
+                    </span>
+                  </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--text-muted)]">{tr('Canonical ID')}</span>
-                <span className="font-mono-code text-xs font-medium text-[#14E6B8] truncate">
-                  {currentIncident.id}
-                </span>
-              </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--text-muted)]">{tr('Canonical ID')}</span>
+                    <span className="font-mono-code text-xs font-medium text-[var(--accent-primary)] truncate">
+                      {currentIncident.id}
+                    </span>
+                  </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--text-muted)]">{tr('First Observed')}</span>
-                <span className="text-xs font-medium text-[var(--page-fg)] text-right">
-                  {firstObserved}
-                </span>
-              </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--text-muted)]">{tr('First Observed')}</span>
+                    <span className="text-xs font-medium text-[var(--page-fg)] text-right">
+                      {firstObserved}
+                    </span>
+                  </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--text-muted)]">{tr('Total Sources')}</span>
-                <span className="font-mono-code font-semibold text-[var(--page-fg)]">
-                  {totalSources}
-                </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--text-muted)]">{tr('Total Sources')}</span>
+                    <span className="font-mono-code font-semibold text-[var(--page-fg)]">
+                      {totalSources}
+                    </span>
+                  </div>
+                </div>
+
+                {origin?.summary && (
+                  <div className="pt-3 border-t border-[var(--border-subtle)]">
+                    <div className="text-[11px] font-mono-code uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                      {tr('Origin Assessment')}
+                    </div>
+                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                      {tr(origin.summary)}
+                    </p>
+                  </div>
+                )}
+
+                {origin?.aliases && origin.aliases.length > 0 && (
+                  <div className="pt-2">
+                    <div className="text-[11px] font-mono-code uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+                      {tr('Merged Phrasings')} ({origin.aliases.length})
+                    </div>
+                    <div className="space-y-1">
+                      {origin.aliases.slice(0, 3).map((alias, idx) => (
+                        <div
+                          key={idx}
+                          className="text-[11.5px] text-[var(--text-muted)] bg-[var(--bg-sunken)] px-2.5 py-1.5 rounded-md border border-[var(--border-subtle)] line-clamp-2"
+                        >
+                          “{tr(alias)}”
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            {origin?.summary && (
-              <div className="pt-3 border-t border-[var(--border-subtle)]">
-                <div className="text-[11px] font-mono-code uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  {tr('Origin Assessment')}
-                </div>
-                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  {tr(origin.summary)}
-                </p>
-              </div>
-            )}
+            {/* Claim graph */}
+          <div className="lg:col-span-7 premium-card p-3 relative overflow-hidden flex items-center justify-center min-h-[380px]">
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 50%, rgba(var(--accent-rgb), 0.10) 0%, transparent 64%)',
+              }}
+            />
 
-            {origin?.aliases && origin.aliases.length > 0 && (
-              <div className="pt-2">
-                <div className="text-[11px] font-mono-code uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                  {tr('Merged Phrasings')} ({origin.aliases.length})
-                </div>
-                <div className="space-y-1">
-                  {origin.aliases.slice(0, 3).map((alias, idx) => (
-                    <div
-                      key={idx}
-                      className="text-[11.5px] text-[var(--text-muted)] bg-[var(--bg-sunken)] px-2.5 py-1.5 rounded-md border border-[var(--border-subtle)] line-clamp-2"
-                    >
-                      “{tr(alias)}”
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+            <svg viewBox="0 0 580 480" className="w-full h-auto relative z-10">
+              <defs>
+                <radialGradient id="invClaimOrb" cx="38%" cy="32%" r="70%">
+                  <stop offset="0%" stopColor="#FDA4AF" />
+                  <stop offset="45%" stopColor="#EF4444" />
+                  <stop offset="100%" stopColor="#7F1D1D" />
+                </radialGradient>
+                <radialGradient id="invClaimGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#EF4444" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="invSourceOrb" cx="38%" cy="32%" r="70%">
+                  <stop offset="0%" stopColor="#FFD2A8" />
+                  <stop offset="42%" stopColor="#FF6A1A" />
+                  <stop offset="100%" stopColor="#9A3412" />
+                </radialGradient>
+                <radialGradient id="invSourceGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#FF6A1A" stopOpacity="0.42" />
+                  <stop offset="100%" stopColor="#FF6A1A" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="invOrbShine" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.75" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                </radialGradient>
+              </defs>
 
-        {/* Center: Radial Origin Propagation Node Graph matching Reference Image 2 */}
-        <div className={`${livePanelOpen ? 'xl:col-span-7' : 'xl:col-span-6'} premium-card p-4 relative overflow-hidden flex flex-col justify-center min-h-[380px]`}>
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(circle at 50% 50%, rgba(20, 230, 184, 0.08) 0%, transparent 62%)',
-            }}
-          />
+              {/* Curved dotted connection arcs from the claim to each source */}
+              {positionedNodes.map((node) => {
+                const mx = (cx + node.x) / 2;
+                const my = (cy + node.y) / 2 - 26;
+                const isHot = hoveredId === node.id || hoveredId === 'claim';
+                return (
+                  <path
+                    key={`link-${node.id}`}
+                    d={`M ${node.x} ${node.y} Q ${mx} ${my} ${cx} ${cy}`}
+                    fill="none"
+                    stroke="#E8590C"
+                    strokeOpacity={isHot ? 0.95 : 0.55}
+                    strokeWidth={isHot ? 2.8 : 2}
+                    strokeDasharray="4 6"
+                    strokeLinecap="round"
+                  />
+                );
+              })}
 
-          <svg viewBox="0 0 560 370" className="w-full h-full max-h-[390px] relative z-10">
-            <defs>
-              <radialGradient id="invClaimOrb" cx="40%" cy="35%" r="65%">
-                <stop offset="0%" stopColor="#FB7185" />
-                <stop offset="55%" stopColor="#EF4444" />
-                <stop offset="100%" stopColor="#991B1B" />
-              </radialGradient>
-              <radialGradient id="invClaimGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#EF4444" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-
-            {/* Curved dotted connection arcs from Claim center to Satellite sources */}
-            {positionedNodes.map((node) => {
-              const mx = (cx + node.x) / 2;
-              const my = (cy + node.y) / 2 - 22;
-              const isHot = hoveredId === node.id || hoveredId === 'claim';
-              return (
-                <path
-                  key={`link-${node.id}`}
-                  d={`M ${node.x} ${node.y} Q ${mx} ${my} ${cx} ${cy}`}
-                  fill="none"
-                  stroke={node.ring}
-                  strokeOpacity={isHot ? 0.9 : 0.45}
-                  strokeWidth={isHot ? 2 : 1.3}
-                  strokeDasharray="3 4"
-                />
-              );
-            })}
-
-            {/* Satellite Source Nodes — click redirects to official source; fast zoom on hover */}
-            {positionedNodes.map((node) => {
-              const labelOnLeft = node.x < cx;
-              const isHovered = hoveredId === node.id;
-              const sourceHref =
-                node.url ||
-                resolveOfficialSourceUrl(undefined, node.label, node.platform, currentIncident);
-              return (
-                <a
-                  key={node.id}
-                  href={sourceHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Open official source: ${node.label}`}
-                  onMouseEnter={() => setHoveredId(node.id)}
-                  onMouseLeave={() => setHoveredId(null)}
-                  className="cursor-pointer focus:outline-none"
-                >
-                  <title>{`Open official source: ${node.label} (${sourceHref})`}</title>
-                  <g>
-                    {/* Animated symbol ring & badge around exact node center */}
-                    <g
-                      style={{
-                        transform: isHovered ? 'scale(1.16)' : 'scale(1)',
-                        transformOrigin: `${node.x}px ${node.y}px`,
-                        transition: 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1)',
-                      }}
-                    >
-                      {isHovered && (
+              {/* Source feed nodes: click opens the source; zoom on hover */}
+              {positionedNodes.map((node) => {
+                const labelOnLeft = node.x < cx;
+                const isHovered = hoveredId === node.id;
+                const sourceHref =
+                  node.url ||
+                  resolveOfficialSourceUrl(undefined, node.label, node.platform, currentIncident);
+                return (
+                  <a
+                    key={node.id}
+                    href={sourceHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open official source: ${node.label}`}
+                    onMouseEnter={() => setHoveredId(node.id)}
+                    onMouseLeave={() => setHoveredId(null)}
+                    className="cursor-pointer focus:outline-none"
+                  >
+                    <title>{`Open official source: ${node.label} (${sourceHref})`}</title>
+                    <g>
+                      <g
+                        style={{
+                          transform: isHovered ? 'scale(1.14)' : 'scale(1)',
+                          transformOrigin: `${node.x}px ${node.y}px`,
+                          transition: 'transform 140ms cubic-bezier(0.22, 1, 0.36, 1)',
+                        }}
+                      >
+                        <circle cx={node.x} cy={node.y} r="46" fill="url(#invSourceGlow)" />
                         <circle
                           cx={node.x}
                           cy={node.y}
-                          r="29"
-                          fill="none"
-                          stroke={node.ring}
-                          strokeOpacity={0.35}
-                          strokeWidth="2"
+                          r="28"
+                          fill="url(#invSourceOrb)"
+                          stroke="#FDBA74"
+                          strokeWidth={isHovered ? 3 : 2.2}
                         />
-                      )}
-                      <circle
-                        cx={node.x}
-                        cy={node.y}
-                        r="23"
-                        fill="#081620"
-                        stroke={node.ring}
-                        strokeWidth={isHovered ? 2.6 : 1.8}
-                      />
-                      <circle cx={node.x} cy={node.y} r="17" fill={node.bg} />
+                        <ellipse
+                          cx={node.x - 9}
+                          cy={node.y - 12}
+                          rx="12"
+                          ry="7"
+                          fill="url(#invOrbShine)"
+                          transform={`rotate(-30 ${node.x - 9} ${node.y - 12})`}
+                        />
+                        <text
+                          x={node.x}
+                          y={node.y + 5}
+                          textAnchor="middle"
+                          fill="#FFFFFF"
+                          fontSize="13.5"
+                          fontWeight="700"
+                        >
+                          {node.platform.slice(0, 2).toUpperCase()}
+                        </text>
+                      </g>
+
                       <text
-                        x={node.x}
-                        y={node.y + 4}
-                        textAnchor="middle"
-                        fill={node.ring}
-                        fontSize="11"
+                        x={labelOnLeft ? node.x - 36 : node.x + 36}
+                        y={node.y - 3}
+                        textAnchor={labelOnLeft ? 'end' : 'start'}
+                        fill={isHovered ? 'var(--accent-primary)' : 'var(--page-fg)'}
+                        fontSize="14.5"
                         fontWeight="700"
                       >
-                        {node.platform.slice(0, 2).toUpperCase()}
+                        {node.label.length > 16 ? `${node.label.slice(0, 14)}...` : node.label}
+                      </text>
+                      <text
+                        x={labelOnLeft ? node.x - 36 : node.x + 36}
+                        y={node.y + 16}
+                        textAnchor={labelOnLeft ? 'end' : 'start'}
+                        fill="var(--text-muted)"
+                        fontSize="11.5"
+                      >
+                        ({node.sublabel}){isHovered ? ' ↗' : ''}
                       </text>
                     </g>
+                  </a>
+                );
+              })}
 
-                    {/* Node title & sublabel */}
-                    <text
-                      x={labelOnLeft ? node.x - 32 : node.x + 32}
-                      y={node.y - 3}
-                      textAnchor={labelOnLeft ? 'end' : 'start'}
-                      fill={isHovered ? '#14E6B8' : 'var(--page-fg)'}
-                      fontSize="12"
-                      fontWeight="600"
-                    >
-                      {node.label.length > 22 ? `${node.label.slice(0, 20)}...` : node.label}
-                    </text>
-                    <text
-                      x={labelOnLeft ? node.x - 32 : node.x + 32}
-                      y={node.y + 12}
-                      textAnchor={labelOnLeft ? 'end' : 'start'}
-                      fill="#8CA4B5"
-                      fontSize="10"
-                    >
-                      ({node.sublabel}){isHovered ? ' ↗' : ''}
-                    </text>
-                  </g>
-                </a>
-              );
-            })}
-
-            {/* Central Claim Node */}
-            <g
-              onMouseEnter={() => setHoveredId('claim')}
-              onMouseLeave={() => setHoveredId(null)}
-              className="cursor-pointer"
-            >
-              <circle cx={cx} cy={cy} r="54" fill="url(#invClaimGlow)" />
-              <circle
-                cx={cx}
-                cy={cy}
-                r="29"
-                fill="url(#invClaimOrb)"
-                stroke="#FCA5A5"
-                strokeWidth="2"
-              />
-              <text
-                x={cx}
-                y={cy + 4}
-                textAnchor="middle"
-                fill="#FFFFFF"
-                fontSize="12"
-                fontWeight="700"
+              {/* Central claim node */}
+              <g
+                onMouseEnter={() => setHoveredId('claim')}
+                onMouseLeave={() => setHoveredId(null)}
+                className="cursor-pointer"
               >
-                Claim
-              </text>
-            </g>
-          </svg>
+                <circle cx={cx} cy={cy} r="66" fill="url(#invClaimGlow)" />
+                <circle cx={cx} cy={cy} r="36" fill="url(#invClaimOrb)" stroke="#FCA5A5" strokeWidth="2.6" />
+                <ellipse
+                  cx={cx - 12}
+                  cy={cy - 16}
+                  rx="16"
+                  ry="9"
+                  fill="url(#invOrbShine)"
+                  transform={`rotate(-30 ${cx - 12} ${cy - 16})`}
+                />
+                <text x={cx} y={cy + 5} textAnchor="middle" fill="#FFFFFF" fontSize="15" fontWeight="700">
+                  Claim
+                </text>
+              </g>
+            </svg>
 
-          {satellites.length <= 1 && (
-            <div className="text-center text-[11.5px] text-[var(--text-muted)] pb-1">
-              {tr('Single-source sighting so far — no additional cross-platform spread hops recorded.')}
-            </div>
-          )}
-        </div>
+            {satellites.length <= 1 && (
+              <div className="absolute bottom-3 inset-x-0 text-center text-[12px] text-[var(--text-muted)]">
+                {tr('Single-source sighting so far — no additional cross-platform spread hops recorded.')}
+              </div>
+            )}
+          </div>
 
-        {/* Right: Claim Timeline Card matching Reference Image 2 */}
-        <div className={`${livePanelOpen ? 'xl:col-span-12' : 'xl:col-span-3'} premium-card p-5 flex flex-col justify-between`}>
+          </div>
+
+            {/* Claim timeline card */}
+            <div className="premium-card p-5 flex flex-col justify-between">
           <div>
             <h2 className="text-[15.5px] font-semibold text-[var(--page-fg)] mb-5">
               {tr('Claim Timeline')}
@@ -609,8 +615,8 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                   <span
                     className={`w-3 h-3 rounded-full absolute -left-5 top-1 border-2 ${
                       idx === 0
-                        ? 'bg-[#14E6B8] border-[#050D12] shadow-[0_0_10px_#14E6B8]'
-                        : 'bg-[#091720] border-[#14E6B8]'
+                        ? 'bg-[var(--accent-primary)] border-[var(--page-bg)] shadow-[0_0_10px_var(--accent-primary)]'
+                        : 'bg-[var(--bg-surface)] border-[var(--accent-primary)]'
                     }`}
                   />
                   <div className="flex items-start justify-between gap-2 text-[12.5px]">
@@ -624,7 +630,7 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
                           href={item.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-0.5 ml-1.5 text-[#14E6B8] hover:underline"
+                          className="inline-flex items-center gap-0.5 ml-1.5 text-[var(--accent-primary)] hover:underline"
                           title="Open source URL"
                         >
                           <ExternalLink className="w-3 h-3" />
@@ -656,24 +662,20 @@ export const InvestigationPage: React.FC<InvestigationPageProps> = ({
             </div>
           )}
         </div>
+        </div>
+
+        {livePanelOpen && (
+          <div className="relative min-w-0">
+            <div className="xl:absolute xl:inset-0">
+              <LiveInvestigationPanel
+                incident={currentIncident}
+                onClose={() => setLivePanelOpen(false)}
+                setPage={setPage}
+              />
+            </div>
+          </div>
+        )}
       </div>
     </div>
-
-    {livePanelOpen && (
-      <div className={livePanelExpanded ? 'xl:col-span-7' : 'xl:col-span-5'}>
-        <LiveInvestigationPanel
-          incident={currentIncident}
-          expanded={livePanelExpanded}
-          onToggleExpand={() => setLivePanelExpanded((v) => !v)}
-          onClose={() => {
-            setLivePanelExpanded(false);
-            setLivePanelOpen(false);
-          }}
-          setPage={setPage}
-        />
-      </div>
-    )}
-  </div>
-</div>
   );
 };

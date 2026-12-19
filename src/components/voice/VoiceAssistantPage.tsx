@@ -144,7 +144,7 @@ export const VoiceAssistantPage: React.FC<VoiceAssistantPageProps> = ({ onExit }
               snap.connected
                 ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
                 : snap.state === 'ERROR'
-                ? 'bg-rose-500/12 border-rose-500/40 text-rose-400'
+                ? 'bg-rose-500/12 border-rose-500/40 text-rose-600 dark:text-rose-400'
                 : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)]'
             }`}
           >
@@ -160,12 +160,12 @@ export const VoiceAssistantPage: React.FC<VoiceAssistantPageProps> = ({ onExit }
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 flex flex-col justify-between gap-6">
         {/* Error / Reconnect Banner */}
         {snap.errorMessage && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-300">
+          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-600 dark:text-rose-300">
             <span>{snap.errorMessage}</span>
             <button
               type="button"
               onClick={handleReconnect}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-200 font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-600 dark:text-rose-200 font-medium cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Reconnect</span>
@@ -233,10 +233,10 @@ export const VoiceAssistantPage: React.FC<VoiceAssistantPageProps> = ({ onExit }
 
         {/* Optional Inline Multimodal Upload & Forensic Extraction Layer */}
         {uploadOpen && (
-          <section className="max-w-3xl mx-auto w-full rounded-2xl border border-[#14E6B8]/35 bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3 shadow-lg">
+          <section className="max-w-3xl mx-auto w-full rounded-2xl border border-[var(--accent-primary)]/35 bg-[var(--bg-surface)] p-4 sm:p-5 space-y-3 shadow-lg">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <UploadCloud className="w-4 h-4 text-[#14E6B8]" />
+                <UploadCloud className="w-4 h-4 text-[var(--accent-primary)]" />
                 <span className="text-xs sm:text-sm font-semibold text-[var(--page-fg)]">
                   Upload Image, Video, Audio, PDF, Doc, CSV or Link for Voice Inspection
                 </span>

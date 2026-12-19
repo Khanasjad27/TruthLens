@@ -6,6 +6,7 @@ import { NetworkGraphVisualizer } from '../components/NetworkGraphVisualizer';
 import { SightingsTimeline } from '../components/SightingsTimeline';
 import { SightingsMap } from '../components/SightingsMap';
 import { useLanguage } from '../context/LanguageContext';
+import { AgentTime } from '../components/AgentTime';
 
 interface SpreadIntelligencePageProps {
   currentIncident?: IncidentClaim;
@@ -41,7 +42,7 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
   }, [currentIncident, spread, sev]);
 
   const riskLabel = riskPct >= 70 ? 'High Risk' : riskPct >= 40 ? 'Medium Risk' : 'Low Risk';
-  const riskColor = riskPct >= 70 ? '#EF4444' : riskPct >= 40 ? '#F59E0B' : '#14E6B8';
+  const riskColor = riskPct >= 70 ? '#EF4444' : riskPct >= 40 ? '#F59E0B' : 'var(--accent-primary)';
 
   // Gauge arc math (240 deg sweep from -210 deg to +30 deg)
   const r = 60;
@@ -85,7 +86,7 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
             <button
               type="button"
               onClick={() => setPage('live_claims')}
-              className="px-4 py-2 rounded-lg bg-[#14E6B8] text-[#04211A] text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-fg)] text-xs font-semibold cursor-pointer"
             >
               {tr('Browse Live Claims')}
             </button>
@@ -105,42 +106,42 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
           return {
             label: drv,
             level: isHigh ? 'High' : isMed ? 'Moderate' : 'Low',
-            color: isHigh ? 'text-rose-400' : isMed ? 'text-amber-400' : 'text-[#14E6B8]',
+            color: isHigh ? 'text-rose-600 dark:text-rose-400' : isMed ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--accent-primary)]',
           };
         })
       : [
           {
             label: 'Reproduction Factor (R0)',
             level: `${(spread?.r0 ?? spread?.r0ViralFactor ?? 1.2).toFixed(1)}x`,
-            color: riskPct >= 70 ? 'text-rose-400' : 'text-amber-400',
+            color: riskPct >= 70 ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400',
           },
           {
             label: 'Coordinated Amplification',
             level: `${currentIncident.origin?.coordinatedNetworkScore ?? 0}/100`,
             color:
               (currentIncident.origin?.coordinatedNetworkScore ?? 0) >= 60
-                ? 'text-rose-400'
-                : 'text-amber-400',
+                ? 'text-rose-600 dark:text-rose-400'
+                : 'text-amber-700 dark:text-amber-400',
           },
           {
             label: 'Detection Confidence',
             level: `${currentIncident.detector?.confidence ?? 0}%`,
-            color: 'text-[#14E6B8]',
+            color: 'text-[var(--accent-primary)]',
           },
           {
             label: 'Containment Reduction',
             level: `-${spread?.reductionPercentage ?? 0}%`,
-            color: 'text-[#14E6B8]',
+            color: 'text-[var(--accent-primary)]',
           },
         ];
 
   // Chart dimensions for Projected Spread
-  const cW = 560;
-  const cH = 200;
-  const padL = 52;
-  const padR = 16;
-  const padT = 16;
-  const padB = 28;
+  const cW = 680;
+  const cH = 250;
+  const padL = 58;
+  const padR = 20;
+  const padT = 22;
+  const padB = 34;
   const plotW = cW - padL - padR;
   const plotH = cH - padT - padB;
   const maxReach = Math.max(100, ...projPoints.map((p) => p.uncontained));
@@ -167,9 +168,12 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-bold tracking-tight text-[var(--page-fg)]">
-            {tr('Spread Intelligence')}
-          </h1>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <h1 className="text-[26px] font-bold tracking-tight text-[var(--page-fg)]">
+              {tr('Spread Intelligence')}
+            </h1>
+            <AgentTime incident={currentIncident} agents={[{ key: 'spread', label: 'Spread Predictor' }]} />
+          </div>
           <p className="text-[13.5px] text-[var(--text-muted)] mt-0.5">
             {tr('Predict and analyze the propagation risk of claims')}
           </p>
@@ -181,7 +185,7 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
               value={currentIncident.id}
               onChange={(e) => setCurrentIncidentId(e.target.value)}
               aria-label="Select claim for spread modeling"
-              className="appearance-none max-w-[320px] pl-3 pr-8 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--page-fg)] focus:outline-none focus:border-[#14E6B8]/50 cursor-pointer truncate"
+              className="appearance-none max-w-[320px] pl-3 pr-8 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--page-fg)] focus:outline-none focus:border-[var(--accent-primary)]/50 cursor-pointer truncate"
             >
               {incidents.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -206,7 +210,7 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
               <svg viewBox="0 0 150 150" className="w-full h-full">
                 <defs>
                   <linearGradient id="riskArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#14E6B8" />
+                    <stop offset="0%" stopColor="var(--accent-primary)" />
                     <stop offset="55%" stopColor="#F59E0B" />
                     <stop offset="100%" stopColor="#EF4444" />
                   </linearGradient>
@@ -265,7 +269,7 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
               <div className="text-[11px] font-medium text-[var(--text-muted)]">
                 {tr('Current Spread')}
               </div>
-              <div className="text-[22px] font-bold tracking-tight text-[#14E6B8] leading-tight tabular-nums mt-0.5">
+              <div className="text-[22px] font-bold tracking-tight text-[var(--accent-primary)] leading-tight tabular-nums mt-0.5">
                 ~ {formatReach(spread?.currentReach)}
               </div>
               <div className="text-[10.5px] text-[var(--text-muted)]">{tr('Observed est.')}</div>
@@ -289,7 +293,7 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
                 onClick={() => setMapMode('sightings')}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer ${
                   mapMode === 'sightings'
-                    ? 'bg-[#14E6B8] text-[#04211A] font-semibold'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-fg)] font-semibold'
                     : 'text-[var(--text-muted)]'
                 }`}
               >
@@ -301,7 +305,7 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
                 onClick={() => setMapMode('map')}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer ${
                   mapMode === 'map'
-                    ? 'bg-[#14E6B8] text-[#04211A] font-semibold'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-fg)] font-semibold'
                     : 'text-[var(--text-muted)]'
                 }`}
               >
@@ -313,7 +317,7 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
                 onClick={() => setMapMode('graph')}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer ${
                   mapMode === 'graph'
-                    ? 'bg-[#14E6B8] text-[#04211A] font-semibold'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-fg)] font-semibold'
                     : 'text-[var(--text-muted)]'
                 }`}
               >
@@ -338,28 +342,31 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
       {/* Bottom Row: Projected Spread Chart + Key Factors */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Bottom-Left: Projected Spread Area Chart */}
-        <div className="lg:col-span-8 premium-card p-5">
+        <div className="spread-proj-card lg:col-span-8 premium-card p-5 flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 className="text-[15.5px] font-semibold text-[var(--page-fg)]">
+            <h2 className="text-[16.5px] font-semibold text-[var(--page-fg)]">
               {tr('Projected Spread (Next 6 Hours)')}
             </h2>
-            <div className="flex items-center gap-4 text-[11.5px] text-[var(--text-muted)]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-0.5 bg-[#38BDF8] inline-block" />
+            <div className="flex items-center gap-5 text-[13px] font-medium text-[var(--page-fg)]">
+              <span className="inline-flex items-center gap-2">
+                <span className="w-5 h-1 rounded-full inline-block" style={{ background: 'var(--spread-line)' }} />
                 {tr('Uncontained')}
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-0.5 bg-[#14E6B8] inline-block border-b border-dashed" />
+              <span className="inline-flex items-center gap-2">
+                <span
+                  className="w-5 h-0 inline-block"
+                  style={{ borderTop: '3px dotted var(--spread-dot)' }}
+                />
                 {tr('Contained')} (-{spread?.reductionPercentage ?? 0}%)
               </span>
             </div>
           </div>
 
-          <svg viewBox={`0 0 ${cW} ${cH}`} className="w-full h-[200px] overflow-visible">
+          <svg viewBox={`0 0 ${cW} ${cH}`} className="w-full h-auto max-w-[680px] mx-auto overflow-visible my-auto">
             <defs>
               <linearGradient id="spreadProjArea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.01" />
+                <stop offset="0%" stopColor="var(--spread-line)" stopOpacity="0.30" />
+                <stop offset="100%" stopColor="var(--spread-line)" stopOpacity="0.02" />
               </linearGradient>
             </defs>
 
@@ -373,15 +380,16 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
                     y1={y}
                     x2={cW - padR}
                     y2={y}
-                    stroke="rgba(148,163,184,0.13)"
-                    strokeDasharray={idx === 0 ? undefined : '3 3'}
+                    stroke="var(--spread-grid)"
+                    strokeWidth="1"
+                    strokeDasharray={idx === 0 ? undefined : '4 4'}
                   />
                   <text
-                    x={padL - 8}
+                    x={padL - 10}
                     y={y + 4}
                     textAnchor="end"
-                    fill="#7D96A8"
-                    fontSize="10"
+                    fill="var(--spread-axis)"
+                    fontSize="12"
                     className="font-mono-code"
                   >
                     {formatReach(val)}
@@ -394,16 +402,18 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
             <path
               d={lineContained}
               fill="none"
-              stroke="#14E6B8"
-              strokeWidth="1.8"
-              strokeDasharray="4 4"
+              stroke="var(--spread-dot)"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              strokeDasharray="1 7"
             />
             <path
               d={lineUncontained}
               fill="none"
-              stroke="#38BDF8"
-              strokeWidth="2.4"
+              stroke="var(--spread-line)"
+              strokeWidth="3"
               strokeLinecap="round"
+              strokeLinejoin="round"
             />
 
             {coords.map((pt, idx) => (
@@ -416,12 +426,19 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
                 <circle
                   cx={pt.x}
                   cy={pt.yU}
-                  r={hoverStep === idx ? 5 : 3.5}
-                  fill="#F0F6FA"
-                  stroke="#38BDF8"
-                  strokeWidth="2"
+                  r={hoverStep === idx ? 7 : 5}
+                  fill="var(--spread-node)"
+                  stroke="var(--spread-line)"
+                  strokeWidth="3"
                 />
-                <text x={pt.x} y={cH - 8} textAnchor="middle" fill="#8CA4B5" fontSize="10.5">
+                <circle cx={pt.x} cy={pt.yC} r={hoverStep === idx ? 5.5 : 4} fill="var(--spread-dot)" />
+                <text
+                  x={pt.x}
+                  y={cH - 10}
+                  textAnchor="middle"
+                  fill="var(--spread-axis)"
+                  fontSize="12.5"
+                >
                   {pt.hour}
                 </text>
               </g>
@@ -430,22 +447,16 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
             {hoverStep !== null && coords[hoverStep] && (
               <g
                 transform={`translate(${Math.min(
-                  cW - 125,
-                  Math.max(padL, coords[hoverStep].x - 55),
-                )}, ${Math.max(4, coords[hoverStep].yU - 42)})`}
+                  cW - 180,
+                  Math.max(padL, coords[hoverStep].x - 80),
+                )}, ${Math.max(4, coords[hoverStep].yU - 74)})`}
                 className="pointer-events-none"
               >
-                <rect
-                  width="116"
-                  height="34"
-                  rx="7"
-                  fill="#0C1E2A"
-                  stroke="rgba(56,189,248,0.45)"
-                />
-                <text x="10" y="14" fill="#8CA4B5" fontSize="9.5">
+                <rect width="170" height="56" rx="10" fill="#2B1408" stroke="#8B4A22" />
+                <text x="14" y="22" fill="#E9C9AE" fontSize="12">
                   {coords[hoverStep].hour} Forecast
                 </text>
-                <text x="10" y="27" fill="#F0F6FA" fontSize="10.5" fontWeight="600">
+                <text x="14" y="42" fill="#FFF3E8" fontSize="14" fontWeight="600">
                   {formatReach(coords[hoverStep].uncontained)} reach
                 </text>
               </g>
@@ -480,7 +491,7 @@ export const SpreadIntelligencePage: React.FC<SpreadIntelligencePageProps> = ({
 
           <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] text-[11.5px] text-[var(--text-muted)]">
             {tr('Containment drops 6h spread by')}{' '}
-            <strong className="text-[#14E6B8] font-mono-code">
+            <strong className="text-[var(--accent-primary)] font-mono-code">
               {spread?.reductionPercentage ?? 0}%
             </strong>
             .

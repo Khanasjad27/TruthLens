@@ -182,7 +182,7 @@ export const MethodologyWorkflow: React.FC = () => {
         <div className="h-px w-full bg-[var(--ln-line)] relative">
           <motion.div
             style={{ scaleX: lineScale, transformOrigin: 'left center' }}
-            className="h-[2px] -top-[0.5px] w-full bg-[#14E6B8] relative"
+            className="h-[2px] -top-[0.5px] w-full bg-[var(--accent-primary)] relative"
           />
         </div>
         <div className="grid grid-cols-4 gap-4 -mt-3 relative z-10">
@@ -202,10 +202,10 @@ export const MethodologyWorkflow: React.FC = () => {
                 <span
                   className={`w-6 h-6 rounded-full border text-[11px] font-mono-code font-semibold flex items-center justify-center transition-all ${
                     isSelected
-                      ? 'bg-[#14E6B8] border-[#14E6B8] text-[#04211A] scale-110'
+                      ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-[var(--accent-fg)] scale-110'
                       : isPassed
-                      ? 'bg-[#14E6B8]/20 border-[#14E6B8]/60 text-[var(--ln-accent)]'
-                      : 'bg-[var(--ln-panel)] border-[var(--ln-line-strong)] text-[var(--ln-muted)] group-hover:border-[#14E6B8]/60'
+                      ? 'bg-[var(--accent-primary)]/20 border-[var(--accent-primary)]/60 text-[var(--ln-accent)]'
+                      : 'bg-[var(--ln-panel)] border-[var(--ln-line-strong)] text-[var(--ln-muted)] group-hover:border-[var(--accent-primary)]/60'
                   }`}
                 >
                   {item.step}
@@ -256,7 +256,7 @@ export const MethodologyWorkflow: React.FC = () => {
                 }}
                 className={`relative text-left rounded-xl p-4 border transition-colors cursor-pointer flex items-center justify-between gap-3 ${
                   isActive
-                    ? 'hero-glass-card border-[#14E6B8]/60 bg-[#14E6B8]/10'
+                    ? 'hero-glass-card border-[var(--accent-primary)]/60 bg-[var(--accent-primary)]/10'
                     : 'hero-glass-card border-[var(--ln-line)] hover:border-[var(--ln-line-strong)]'
                 }`}
               >
@@ -264,8 +264,8 @@ export const MethodologyWorkflow: React.FC = () => {
                   <div
                     className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
                       isActive
-                        ? 'bg-[#14E6B8] border-[#14E6B8] text-[#04211A]'
-                        : 'bg-[#14E6B8]/10 border-[#14E6B8]/25 text-[var(--ln-accent)]'
+                        ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)] text-[var(--accent-fg)]'
+                        : 'bg-[var(--accent-primary)]/10 border-[var(--accent-primary)]/25 text-[var(--ln-accent)]'
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -307,7 +307,7 @@ export const MethodologyWorkflow: React.FC = () => {
             >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ln-line)] pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#14E6B8]/15 border border-[#14E6B8]/35 flex items-center justify-center text-[var(--ln-accent)] shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--accent-primary)]/15 border border-[var(--accent-primary)]/35 flex items-center justify-center text-[var(--ln-accent)] shrink-0">
                     <ActiveIcon className="w-5 h-5" />
                   </div>
                   <div>
@@ -339,7 +339,7 @@ export const MethodologyWorkflow: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="p-4 space-y-1.5 bg-[#14E6B8]/[0.04]">
+                <div className="p-4 space-y-1.5 bg-[var(--accent-primary)]/[0.04]">
                   <div className="text-[11px] font-mono-code uppercase tracking-wider text-[var(--ln-accent)]">
                     {tr('2. Check')}
                   </div>
@@ -383,7 +383,7 @@ export const MethodologyWorkflow: React.FC = () => {
                   setAutoPlay(false);
                   setActiveIndex((prev) => (prev + 1) % WORKFLOW_STEPS.length);
                 }}
-                className="px-3.5 py-1.5 rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] text-[#04211A] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <span>{tr('Next step')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />

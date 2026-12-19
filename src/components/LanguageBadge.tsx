@@ -17,7 +17,7 @@ export const LanguageBadge: React.FC<{ incident: IncidentClaim }> = ({ incident 
   return (
     <span
       title={tr(`Original post written in ${entry?.label ?? code}. Displayed in English by default.`)}
-      className="px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300 text-[10px] font-semibold tracking-wide"
+      className="px-2 py-0.5 rounded border border-[var(--accent-border)] bg-[var(--accent-tint)] text-[var(--accent-primary)] text-[11px] font-semibold tracking-wide"
     >
       {tr(`Source: ${label}`)}
     </span>
@@ -50,7 +50,7 @@ export const OriginalPost: React.FC<{ incident: IncidentClaim }> = ({ incident }
             e.stopPropagation();
             setExpanded(true);
           }}
-          className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] hover:text-[#14E6B8] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
         >
           <span>View translated source excerpt ({sourceLabel} → English)</span>
           <ChevronDown className="w-3 h-3" />

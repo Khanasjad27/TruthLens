@@ -9,7 +9,7 @@ type Rgb = [number, number, number];
 
 const COLORS = {
   headerBg: [5, 13, 18] as Rgb,
-  accentTeal: [20, 230, 184] as Rgb,
+  accentTeal: [196, 62, 0] as Rgb,
   accentDark: [13, 148, 136] as Rgb,
   trustGreen: [5, 150, 105] as Rgb,
   warnAmber: [217, 119, 6] as Rgb,

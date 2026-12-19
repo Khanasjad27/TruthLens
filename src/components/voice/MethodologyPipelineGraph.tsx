@@ -39,7 +39,7 @@ export const MethodologyPipelineGraph: React.FC<MethodologyPipelineGraphProps> =
                   {isExec ? (
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[var(--accent-primary)]" />
                   ) : isDrop ? (
-                    <OctagonAlert className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                    <OctagonAlert className="w-3.5 h-3.5 shrink-0 text-amber-700 dark:text-amber-400" />
                   ) : (
                     <MinusCircle className="w-3.5 h-3.5 shrink-0 text-[var(--text-muted)]" />
                   )}

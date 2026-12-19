@@ -66,7 +66,7 @@ export const TranslatePanel: React.FC<Props> = ({ fields, children }) => {
             type="button"
             onClick={() => setShowOriginal((v) => !v)}
             disabled={busy && !translated}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-md text-[11px] font-semibold border border-[#14E6B8]/40 text-[#14E6B8] hover:bg-[#14E6B8] hover:text-[#04211A] transition-all cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-md text-[11px] font-semibold border border-[var(--accent-primary)]/40 text-[var(--accent-primary)] hover:bg-[var(--accent-primary)] hover:text-[var(--accent-fg)] transition-all cursor-pointer disabled:opacity-50"
           >
             {busy && !translated ? (
               <Loader2 className="w-3 h-3 animate-spin" />
@@ -83,7 +83,7 @@ export const TranslatePanel: React.FC<Props> = ({ fields, children }) => {
           </button>
 
           {isTranslated && (
-            <span className="text-[11px] italic text-amber-400/90">
+            <span className="text-[11px] italic text-amber-700/90 dark:text-amber-400/90">
               {tr('Machine translation of the verified English analysis.')}
             </span>
           )}

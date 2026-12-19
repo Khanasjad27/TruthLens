@@ -67,14 +67,14 @@ export const AuditChainBadge: React.FC<{ claimId: string }> = ({ claimId }) => {
   const tone = {
     intact: {
       Icon: ShieldCheck,
-      ring: 'border-[#14E6B8]/40 bg-[#14E6B8]/10',
-      text: 'text-[#14E6B8]',
+      ring: 'border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/10',
+      text: 'text-[var(--accent-primary)]',
       label: 'Audit Verified',
     },
     broken: {
       Icon: ShieldAlert,
       ring: 'border-rose-500/50 bg-rose-500/10',
-      text: 'text-rose-400',
+      text: 'text-rose-600 dark:text-rose-400',
       label: 'Audit BROKEN',
     },
     not_chained: {
@@ -101,7 +101,7 @@ export const AuditChainBadge: React.FC<{ claimId: string }> = ({ claimId }) => {
       )}
 
       {data.status === 'broken' && (
-        <span className="text-[11px] font-mono-code text-rose-300">
+        <span className="text-[11px] font-mono-code text-rose-600 dark:text-rose-300">
           #{data.broken_at_seq}: {data.reason}
         </span>
       )}

@@ -124,7 +124,7 @@ export const VoiceConclusionCard: React.FC<VoiceConclusionCardProps> = ({
       </div>
 
       {noData ? (
-        <div className="rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-amber-400">
+        <div className="rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
           No matching records found in the current TruthLens dataset for this scope/filter.
         </div>
       ) : (

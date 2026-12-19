@@ -3,18 +3,32 @@ import {
   CheckCircle2,
   AlertTriangle,
   ExternalLink,
+  ChevronDown,
+  FileText,
+  Image as ImageIcon,
+  Download,
+  Share2,
   Copy,
   Check,
-  Edit3,
-  ChevronDown,
+  X,
+  Loader2,
 } from 'lucide-react';
-import { DOMAIN_LABELS, IncidentClaim, MainAppPage } from '../types';
+import { IncidentClaim, MainAppPage } from '../types';
 import { claimRelativeAge, severityOf } from '../lib/ui';
 import { AuditChainBadge } from '../components/AuditChainBadge';
 import { TranslatePanel } from '../components/TranslatePanel';
-import { GlassShieldPedestal3D } from '../components/GlassIcons3D';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  canvasToBlob,
+  cardFileName,
+  counterNarrativeId,
+  downloadReportPdf,
+  rebuttalOf,
+  renderShareCard,
+} from '../lib/counterNarrativeShare';
 import { EvidenceRefreshResult, SOURCE_TYPE_LABEL, describeRefresh, formatWhen, sourceTypeOf } from '../lib/evidence';
+import { AgentTime } from '../components/AgentTime';
+import { VerdictBadge } from '../components/VerdictBadge';
 
 const ACTION_LABEL: Record<string, string> = {
   claim_detected: 'Claim detected',
@@ -59,8 +73,6 @@ interface CounterNarrativePageProps {
   setPage?: (p: MainAppPage) => void;
 }
 
-type VariantTab = 'full' | 'social' | 'note';
-
 export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
   currentIncident,
   incidents = [],
@@ -70,31 +82,23 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
   setPage,
 }) => {
   const { tr } = useLanguage();
-  const [variant, setVariant] = useState<VariantTab>('full');
-  const [isEditing, setIsEditing] = useState(false);
-  const [editedText, setEditedText] = useState('');
   const [copied, setCopied] = useState(false);
   const [publishState, setPublishState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const [publishedAt, setPublishedAt] = useState('');
   const [findState, setFindState] = useState<{ busy: boolean; message: string }>({ busy: false, message: '' });
+  const [shareOpen, setShareOpen] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState('');
 
   const counter = currentIncident?.ragDrafter?.counterNarrative;
   const sources = currentIncident?.ragDrafter?.sources ?? [];
   const grounded = Boolean(counter?.ragConstraintPassed && sources.length > 0);
 
-  const baseRebuttal =
-    variant === 'social'
-      ? counter?.variants?.socialReply ?? counter?.fullRebuttal ?? ''
-      : variant === 'note'
-      ? counter?.variants?.communityNote ?? counter?.fullRebuttal ?? ''
-      : counter?.fullRebuttal ?? '';
-
   useEffect(() => {
-    setEditedText(baseRebuttal);
-    setIsEditing(false);
     setPublishState('idle');
     setFindState({ busy: false, message: '' });
-  }, [currentIncident?.id, variant, baseRebuttal]);
+    setShareOpen(false);
+  }, [currentIncident?.id]);
 
   if (!currentIncident) {
     return (
@@ -115,7 +119,7 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
             <button
               type="button"
               onClick={() => setPage('live_claims')}
-              className="px-4 py-2 rounded-lg bg-[#14E6B8] text-[#04211A] text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[var(--accent-primary)] text-[var(--accent-fg)] text-xs font-semibold cursor-pointer"
             >
               {tr('Browse Live Claims')}
             </button>
@@ -128,12 +132,12 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
   const sev = severityOf(currentIncident);
   const sevBadge =
     sev === 'critical' || sev === 'high'
-      ? 'bg-rose-500/18 text-rose-400 border-rose-500/40'
+      ? 'bg-rose-500/18 text-rose-600 dark:text-rose-400 border-rose-500/40'
       : sev === 'medium'
-      ? 'bg-amber-500/18 text-amber-400 border-amber-500/40'
-      : 'bg-[#14E6B8]/18 text-[#14E6B8] border-[#14E6B8]/40';
+      ? 'bg-amber-500/18 text-amber-700 dark:text-amber-400 border-amber-500/40'
+      : 'bg-[var(--accent-primary)]/18 text-[var(--accent-primary)] border-[var(--accent-primary)]/40';
 
-  const activeText = editedText || baseRebuttal;
+  const activeText = rebuttalOf(currentIncident);
 
   const handleCopy = async () => {
     if (!activeText) return;
@@ -148,60 +152,18 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
   const decided = review === 'approved' || review === 'rejected';
   const trail = currentIncident.auditTrail || [];
 
-  /** Plain-text report: claim, verdict, rebuttal, evidence and audit trail. */
-  const buildReport = (inc: IncidentClaim) => {
-    const d = inc.detector;
-    const srcs = inc.ragDrafter?.sources || [];
-    return [
-      'COUNTER-NARRATIVE REPORT',
-      '='.repeat(62),
-      `Claim ID  : ${inc.id}`,
-      `Domain    : ${DOMAIN_LABELS[inc.category] ?? inc.category}`,
-      `Generated : ${new Date().toISOString()}`,
-      '',
-      'CLAIM',
-      '-'.repeat(62),
-      inc.claimText,
-      '',
-      'ASSESSMENT',
-      '-'.repeat(62),
-      `Severity   : ${d?.severity ?? 'n/a'}`,
-      `Confidence : ${d?.confidence ?? 'n/a'}%`,
-      `Reasoning  : ${d?.reasoning ?? 'n/a'}`,
-      d?.manipulationTechniques?.length
-        ? `Techniques : ${d.manipulationTechniques.join(', ')}`
-        : 'Techniques : none recorded',
-      '',
-      'ORIGIN',
-      '-'.repeat(62),
-      inc.origin?.summary || 'No provenance recorded.',
-      '',
-      'COUNTER-NARRATIVE',
-      '-'.repeat(62),
-      activeText || 'Not generated - no supporting evidence retrieved.',
-      '',
-      `EVIDENCE USED (${srcs.length})`,
-      '-'.repeat(62),
-      ...(srcs.length ? srcs.map((x, i) => `[${i + 1}] ${x.keyEvidenceQuote}${x.url ? ` <${x.url}>` : ''}`) : ['None.']),
-      '',
-      'AUDIT TRAIL',
-      '-'.repeat(62),
-      ...(inc.auditTrail || []).map((e) => `${e.timestamp?.slice(0, 19) ?? ''}  ${e.action}  ${e.details}`),
-      '',
-      '-'.repeat(62),
-      'Generated by TruthLens. Machine-assisted analysis, reviewed by a human.',
-      'Not an official fact-check. Verify independently before redistribution.',
-    ].join('\n');
-  };
-
-  const downloadReport = () => {
-    const blob = new Blob([buildReport(currentIncident)], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `counter-narrative-${currentIncident.id}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const downloadReport = async () => {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    setPdfError('');
+    try {
+      await downloadReportPdf(currentIncident);
+    } catch (e) {
+      console.error('PDF report failed', e);
+      setPdfError('The PDF could not be created. Please try again.');
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
   /** Records the release decision. Only reachable after a reviewer has approved. */
@@ -227,9 +189,18 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-bold tracking-tight text-[var(--page-fg)]">
-            {tr('Counter Narrative')}
-          </h1>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <h1 className="text-[26px] font-bold tracking-tight text-[var(--page-fg)]">
+              {tr('Counter Narrative')}
+            </h1>
+            <AgentTime
+              incident={currentIncident}
+              agents={[
+                { key: 'evidence', label: 'Evidence Fetcher' },
+                { key: 'narrative', label: 'Narrative Drafter' },
+              ]}
+            />
+          </div>
           <p className="text-[13.5px] text-[var(--text-muted)] mt-0.5">
             {tr('Generate and review evidence-based corrections')}
           </p>
@@ -244,7 +215,7 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
                 value={currentIncident.id}
                 onChange={(e) => setCurrentIncidentId(e.target.value)}
                 aria-label="Select claim for counter narrative"
-                className="appearance-none max-w-[300px] pl-3 pr-8 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--page-fg)] focus:outline-none focus:border-[#14E6B8]/50 cursor-pointer truncate"
+                className="appearance-none max-w-[300px] pl-3 pr-8 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--page-fg)] focus:outline-none focus:border-[var(--accent-primary)]/50 cursor-pointer truncate"
               >
                 {incidents.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -279,6 +250,7 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-[var(--border-subtle)]">
+                <VerdictBadge incident={currentIncident} />
                 <span
                   className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border capitalize ${sevBadge}`}
                 >
@@ -297,92 +269,31 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
             <div
               className={`lg:col-span-7 premium-card p-5 space-y-3 border ${
                 grounded
-                  ? 'border-[#14E6B8]/45 bg-[#14E6B8]/[0.03]'
+                  ? 'border-[var(--accent-primary)]/45 bg-[var(--accent-primary)]/[0.03]'
                   : 'border-amber-500/45 bg-amber-500/[0.04]'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#14E6B8]">
+                <div className="inline-flex items-center gap-2 text-[14.5px] font-semibold text-[var(--accent-primary)]">
                   {grounded ? (
-                    <CheckCircle2 className="w-4 h-4 text-[#14E6B8]" />
+                    <CheckCircle2 className="w-4 h-4 text-[var(--accent-primary)]" />
                   ) : (
-                    <AlertTriangle className="w-4 h-4 text-amber-400" />
+                    <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                   )}
-                  <span className={grounded ? 'text-[#14E6B8]' : 'text-amber-400'}>
+                  <span className={grounded ? 'text-[var(--accent-primary)]' : 'text-amber-700 dark:text-amber-400'}>
                     {grounded
                       ? tr('Generated Counter Narrative')
                       : tr('Insufficient Evidence — Draft Refused')}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <div className="inline-flex rounded-md bg-[var(--bg-sunken)] border border-[var(--border-subtle)] p-0.5">
-                    {(
-                      [
-                        ['full', 'Brief'],
-                        ['social', 'Social'],
-                        ['note', 'Note'],
-                      ] as const
-                    ).map(([id, lbl]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setVariant(id)}
-                        className={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer ${
-                          variant === id
-                            ? 'bg-[#14E6B8] text-[#04211A] font-semibold'
-                            : 'text-[var(--text-muted)] hover:text-[var(--page-fg)]'
-                        }`}
-                      >
-                        {lbl}
-                      </button>
-                    ))}
-                  </div>
-
-                  {grounded && (
-                    <button
-                      type="button"
-                      onClick={() => setIsEditing((v) => !v)}
-                      className="p-1.5 rounded-md bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--page-fg)] cursor-pointer"
-                      title={isEditing ? 'Done editing' : 'Edit the text'}
-                      aria-label={isEditing ? 'Done editing' : 'Edit the text'}
-                    >
-                      {isEditing ? <Check className="w-3.5 h-3.5 text-[#14E6B8]" /> : <Edit3 className="w-3.5 h-3.5" />}
-                    </button>
-                  )}
-
-                  {grounded && (
-                    <button
-                      type="button"
-                      onClick={handleCopy}
-                      className="p-1.5 rounded-md bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--page-fg)] cursor-pointer"
-                      title="Copy correction"
-                      aria-label="Copy correction"
-                    >
-                      {copied ? (
-                        <Check className="w-3.5 h-3.5 text-[#14E6B8]" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  )}
-                </div>
               </div>
 
-              {isEditing ? (
-                <textarea
-                  value={editedText}
-                  onChange={(e) => setEditedText(e.target.value)}
-                  rows={5}
-                  className="w-full rounded-lg bg-[var(--bg-sunken)] border border-[#14E6B8]/50 p-3 text-sm text-[var(--page-fg)] focus:outline-none leading-relaxed"
-                />
-              ) : (
-                <p className="text-[14.5px] leading-[1.65] text-[var(--page-fg)]">
-                  {grounded
-                    ? translated.rebuttal
-                    : 'No verified fact-check in the corpus sufficiently rebuts this claim yet. Add a relevant source in Evidence Review before generating a correction.'}
-                </p>
-              )}
+              <p className="text-[14.5px] leading-[1.65] text-[var(--page-fg)]">
+                {grounded
+                  ? translated.rebuttal
+                  : 'No verified fact-check in the corpus sufficiently rebuts this claim yet. Add a relevant source in Evidence Review before generating a correction.'}
+              </p>
             </div>
           </div>
         )}
@@ -420,7 +331,7 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
                       className="rounded-xl bg-[var(--bg-sunken)] border border-[var(--border-subtle)] p-3.5"
                     >
                       <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                        <span className="text-[10px] font-mono-code uppercase px-1.5 py-0.5 rounded bg-[#14E6B8]/12 text-[#14E6B8] border border-[#14E6B8]/30">
+                        <span className="text-[10px] font-mono-code uppercase px-1.5 py-0.5 rounded bg-[var(--accent-primary)]/12 text-[var(--accent-primary)] border border-[var(--accent-primary)]/30">
                           {src.organization}
                         </span>
                         <span className="text-[10px] font-mono-code uppercase px-1.5 py-0.5 rounded border border-[var(--border-subtle)] text-[var(--text-muted)]">
@@ -441,7 +352,7 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
                               href={link}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-[#14E6B8] hover:underline inline-flex items-center gap-1"
+                              className="text-[var(--accent-primary)] hover:underline inline-flex items-center gap-1"
                             >
                               Read source <ExternalLink className="w-3 h-3" />
                             </a>
@@ -469,7 +380,7 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
                     message: result ? describeRefresh(result) : 'Could not search for evidence (backend unavailable).',
                   });
                 }}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] text-[#04211A] disabled:opacity-60 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] disabled:opacity-60 cursor-pointer"
               >
                 {findState.busy ? 'Searching…' : 'Find live evidence & redraft'}
               </button>
@@ -491,7 +402,7 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
               </p>
             </div>
             {decided ? (
-              <div className={`text-sm font-semibold ${review === 'approved' ? 'text-[#14E6B8]' : 'text-rose-400'}`}>
+              <div className={`text-sm font-semibold ${review === 'approved' ? 'text-[var(--accent-primary)]' : 'text-rose-600 dark:text-rose-400'}`}>
                 {review === 'approved' ? tr('Approved') : tr('Rejected')}
                 {currentIncident.humanReview?.reviewedAt ? (
                   <span className="text-[var(--text-muted)] font-normal"> · {currentIncident.humanReview.reviewedAt}</span>
@@ -502,14 +413,14 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
                 <button
                   type="button"
                   onClick={() => handleReviewDecision(currentIncident.id, true)}
-                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] text-[#04211A] cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] cursor-pointer"
                 >
                   {tr('Approve')}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleReviewDecision(currentIncident.id, false)}
-                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-rose-500/12 border border-rose-500/40 text-rose-400 cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold rounded-lg bg-rose-500/12 border border-rose-500/40 text-rose-600 dark:text-rose-400 cursor-pointer"
                 >
                   {tr('Reject')}
                 </button>
@@ -522,7 +433,7 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
             <div>
               <h3 className="text-[14.5px] font-semibold text-[var(--page-fg)] mb-1">{tr('Release')}</h3>
               <p className="text-xs text-[var(--text-muted)] mb-3.5">
-                Export the full report, or record a release decision once approved.
+                Download the detailed report, create a shareable image card, or record a release decision once approved.
               </p>
             </div>
 
@@ -532,7 +443,7 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
                   Nothing to release — no counter-narrative was generated for this claim.
                 </p>
               ) : review !== 'approved' ? (
-                <p className="text-xs text-amber-400/90 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2.5">
+                <p className="text-xs text-amber-700/90 dark:text-amber-400/90 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2.5">
                   Approve this counter-narrative above before releasing it.
                 </p>
               ) : (
@@ -540,107 +451,91 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
                   <button
                     type="button"
                     onClick={downloadReport}
-                    className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--page-fg)] cursor-pointer"
+                    disabled={pdfBusy}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/55 text-[var(--page-fg)] cursor-pointer disabled:opacity-60 disabled:cursor-wait"
                   >
-                    Download (.txt)
+                    {pdfBusy ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-primary)]" />
+                    ) : (
+                      <FileText className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                    )}
+                    {pdfBusy ? tr('Preparing PDF…') : tr('Detailed report (PDF)')}
                   </button>
                   <button
                     type="button"
-                    onClick={handleCopy}
-                    className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] text-[var(--page-fg)] cursor-pointer"
+                    onClick={() => setShareOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] hover:border-[var(--accent-primary)]/55 text-[var(--page-fg)] cursor-pointer"
                   >
-                    {copied ? 'Copied' : 'Copy text'}
+                    <ImageIcon className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                    {tr('Shareable image card')}
                   </button>
                   <button
                     type="button"
                     onClick={publish}
                     disabled={publishState === 'sending' || publishState === 'done'}
-                    className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#14E6B8] hover:bg-[#2FF3C8] text-[#04211A] disabled:opacity-50 cursor-pointer"
+                    className="px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] disabled:opacity-50 cursor-pointer"
                   >
                     {publishState === 'sending' ? 'Recording…' : publishState === 'done' ? 'Release recorded' : 'Publish'}
                   </button>
+                  {pdfError && (
+                    <p className="basis-full text-xs text-rose-600 dark:text-rose-400" role="alert">
+                      {pdfError}
+                    </p>
+                  )}
                 </div>
               )}
 
               {trail.some((e) => e.action === 'narrative_published') && publishState !== 'done' && (
-                <p className="text-xs text-[#14E6B8] mt-2.5">Already released — see the audit trail below.</p>
+                <p className="text-xs text-[var(--accent-primary)] mt-2.5">Already released — see the audit trail below.</p>
               )}
               {publishState === 'error' && (
-                <p className="text-xs text-rose-400 mt-2.5">Could not record the release — the backend was unreachable.</p>
+                <p className="text-xs text-rose-600 dark:text-rose-400 mt-2.5">Could not record the release — the backend was unreachable.</p>
               )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Row: Neo4j Audit Trail + Containment Protection Shield */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-8 premium-card p-5 flex flex-col">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <h3 className="text-[14.5px] font-semibold text-[var(--page-fg)]">{tr('Audit trail')}</h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                {trail.length} {tr('events recorded in Neo4j.')}
-              </p>
-            </div>
-            <AuditChainBadge claimId={currentIncident.id} />
+      {/* Audit trail, full width */}
+      <div className="premium-card p-5 flex flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 className="text-[15.5px] font-semibold text-[var(--page-fg)]">{tr('Audit trail')}</h3>
+            <p className="text-xs text-[var(--text-muted)]">
+              {trail.length} {tr('events recorded in Neo4j.')}
+            </p>
           </div>
+          <AuditChainBadge claimId={currentIncident.id} />
+        </div>
 
-          {trail.length === 0 ? (
-            <p className="text-sm text-[var(--text-muted)] py-4">{tr('No audit events for this claim.')}</p>
-          ) : (
-            <div className="space-y-4 border-l border-[#14E6B8]/30 pl-5 ml-2 max-h-[290px] overflow-y-auto pr-2">
-              {trail.map((step, i) => (
-                <div key={i} className="relative">
-                  <span className="absolute -left-[27px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#14E6B8]" />
-                  <div className="text-[11px] font-mono-code text-[var(--text-muted)]">
-                    {step.timestamp?.replace('T', ' ').slice(0, 19) || '—'}
-                  </div>
-                  <div className="text-sm text-[var(--page-fg)] font-semibold">
-                    {tr(ACTION_LABEL[step.action] || step.action)}
-                  </div>
-                  <div className="text-xs text-[var(--text-muted)]">
-                    {AGENT_FOR[step.action] ? `${tr(AGENT_FOR[step.action])} · ` : ''}
-                    {tr(step.details)}
-                  </div>
+        {trail.length === 0 ? (
+          <p className="text-sm text-[var(--text-muted)] py-4">{tr('No audit events for this claim.')}</p>
+        ) : (
+          <div className="max-h-[560px] overflow-y-auto pl-3 pr-2">
+          <div className="space-y-5 border-l border-[var(--accent-primary)]/30 pl-6 ml-1.5">
+            {trail.map((step, i) => (
+              <div key={i} className="relative">
+                <span className="absolute -left-[31px] top-1.5 w-3 h-3 rounded-full bg-[var(--accent-primary)] ring-4 ring-[var(--accent-tint)]" />
+                <div className="text-[11.5px] font-mono-code text-[var(--text-muted)]">
+                  {step.timestamp?.replace('T', ' ').slice(0, 19) || '—'}
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Bottom-Right: Framed Containment Verification Shield */}
-        <div className="lg:col-span-4 premium-card p-5 flex flex-col items-center justify-between text-center">
-          <div className="w-full flex items-center justify-between text-xs">
-            <span className="font-semibold text-[var(--page-fg)]">{tr('Containment Integrity')}</span>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${
-                grounded && review === 'approved'
-                  ? 'bg-[#14E6B8]/12 text-[#14E6B8] border-[#14E6B8]/35'
-                  : grounded
-                  ? 'bg-cyan-500/12 text-cyan-400 border-cyan-500/35'
-                  : 'bg-amber-500/12 text-amber-400 border-amber-500/35'
-              }`}
-            >
-              {grounded && review === 'approved'
-                ? tr('Ready')
-                : grounded
-                ? tr('Pending Review')
-                : tr('Needs Evidence')}
-            </span>
+                <div className="text-[14.5px] text-[var(--page-fg)] font-semibold">
+                  {tr(ACTION_LABEL[step.action] || step.action)}
+                </div>
+                <div className="text-[13px] text-[var(--text-muted)] leading-relaxed">
+                  {AGENT_FOR[step.action] ? `${tr(AGENT_FOR[step.action])} · ` : ''}
+                  {tr(step.details)}
+                </div>
+              </div>
+            ))}
           </div>
-
-          <div className="my-2 flex items-center justify-center">
-            <GlassShieldPedestal3D className="w-44 h-40" />
           </div>
-
-          <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed bg-[var(--bg-sunken)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 w-full">
-            {grounded
-              ? tr('Draft grounded against retrieved fact-checks and linked in the SHA-256 Neo4j ledger.')
-              : tr('Publication remains blocked until matching counter-evidence is verified.')}
-          </p>
-        </div>
+        )}
       </div>
+
+      {shareOpen && grounded && (
+        <ShareCardModal incident={currentIncident} onClose={() => setShareOpen(false)} onReport={downloadReport} />
+      )}
 
       {/* Publish confirmation: states plainly that nothing left the system */}
       {publishState === 'done' && (
@@ -660,10 +555,10 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
               audit trail.
             </p>
 
-            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-400">
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
               <span className="font-bold">Nothing was sent anywhere.</span> No submission was made to PIB Fact
               Check, Sanchar Saathi, any platform, or any other external body — that outbound channel is
-              deliberately not wired up. Use “Download report” and submit it yourself if you want it to reach
+              deliberately not wired up. Use the detailed report or the image card and submit it yourself if you want it to reach
               someone.
             </div>
 
@@ -673,12 +568,12 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
                 onClick={downloadReport}
                 className="px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--bg-sunken)] border border-[var(--border-subtle)] text-[var(--page-fg)] cursor-pointer"
               >
-                Download report
+                Detailed report (PDF)
               </button>
               <button
                 type="button"
                 onClick={() => setPublishState('idle')}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#14E6B8] text-[#04211A] cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-lg bg-[var(--accent-primary)] text-[var(--accent-fg)] cursor-pointer"
               >
                 Close
               </button>
@@ -686,6 +581,175 @@ export const CounterNarrativePage: React.FC<CounterNarrativePageProps> = ({
           </div>
         </div>
       )}
+    </div>
+  );
+};
+
+/** Preview of the image card with download, share and copy actions. */
+const ShareCardModal: React.FC<{
+  incident: IncidentClaim;
+  onClose: () => void;
+  onReport: () => void;
+}> = ({ incident, onClose, onReport }) => {
+  const [url, setUrl] = useState('');
+  const [blob, setBlob] = useState<Blob | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [note, setNote] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    let objectUrl = '';
+    setUrl('');
+    setBlob(null);
+    setFailed(false);
+    renderShareCard(incident)
+      .then(canvasToBlob)
+      .then((b) => {
+        if (!alive) return;
+        objectUrl = URL.createObjectURL(b);
+        setBlob(b);
+        setUrl(objectUrl);
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [incident]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const download = () => {
+    if (!url) return;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = cardFileName(incident);
+    a.click();
+  };
+
+  const canShareFiles = (() => {
+    if (!blob || typeof navigator === 'undefined' || !navigator.canShare) return false;
+    try {
+      return navigator.canShare({ files: [new File([blob], cardFileName(incident), { type: 'image/png' })] });
+    } catch {
+      return false;
+    }
+  })();
+
+  const share = async () => {
+    if (!blob) return;
+    try {
+      await navigator.share({
+        files: [new File([blob], cardFileName(incident), { type: 'image/png' })],
+        title: `TruthLens fact-check ${counterNarrativeId(incident)}`,
+        text: `Fact-check: “${incident.claimText.slice(0, 120)}”`,
+      });
+    } catch {
+      /* the person closed the share sheet */
+    }
+  };
+
+  const copyImage = async () => {
+    if (!blob) return;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setNote('Image copied');
+    } catch {
+      setNote('Copying images is not supported here. Use Download instead.');
+    }
+    window.setTimeout(() => setNote(''), 2200);
+  };
+
+  const btn =
+    'inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-lg border cursor-pointer disabled:opacity-50';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Shareable image card"
+      onClick={onClose}
+    >
+      <div
+        className="relative bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col md:flex-row"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-3 top-3 z-10 p-1.5 rounded-lg bg-[var(--bg-surface)]/90 border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--page-fg)] cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        <div className="md:w-[46%] bg-[var(--bg-sunken)] p-4 flex items-center justify-center overflow-auto">
+          {url ? (
+            <img src={url} alt="Fact-check card preview" className="w-full h-auto rounded-xl shadow-lg border border-[var(--border-subtle)]" />
+          ) : failed ? (
+            <p className="text-xs text-rose-600 dark:text-rose-400 p-6 text-center">Could not draw the card.</p>
+          ) : (
+            <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] p-10">
+              <Loader2 className="w-4 h-4 animate-spin" /> Drawing the card…
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 p-6 flex flex-col justify-center gap-4">
+          <div>
+            <h3 className="text-[17px] font-semibold text-[var(--page-fg)]">Shareable image card</h3>
+            <p className="text-[13px] text-[var(--text-muted)] mt-1 leading-relaxed">
+              One image with the claim, the verdict, the evidence it was checked against, the counter narrative and a
+              reference ID ({counterNarrativeId(incident)}).
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={download}
+              disabled={!url}
+              className={`${btn} bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] border-transparent text-[var(--accent-fg)]`}
+            >
+              <Download className="w-3.5 h-3.5" /> Download image (PNG)
+            </button>
+            {canShareFiles && (
+              <button
+                type="button"
+                onClick={share}
+                className={`${btn} bg-[var(--bg-sunken)] border-[var(--border-subtle)] text-[var(--page-fg)] hover:border-[var(--accent-primary)]/55`}
+              >
+                <Share2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" /> Share…
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={copyImage}
+              disabled={!blob}
+              className={`${btn} bg-[var(--bg-sunken)] border-[var(--border-subtle)] text-[var(--page-fg)] hover:border-[var(--accent-primary)]/55`}
+            >
+              <Copy className="w-3.5 h-3.5 text-[var(--accent-primary)]" /> Copy image
+            </button>
+            <button
+              type="button"
+              onClick={onReport}
+              className={`${btn} bg-[var(--bg-sunken)] border-[var(--border-subtle)] text-[var(--page-fg)] hover:border-[var(--accent-primary)]/55`}
+            >
+              <FileText className="w-3.5 h-3.5 text-[var(--accent-primary)]" /> Detailed report (PDF)
+            </button>
+          </div>
+          {note && (
+            <p className="text-xs text-[var(--accent-primary)] inline-flex items-center gap-1" aria-live="polite">
+              <Check className="w-3.5 h-3.5" /> {note}
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
